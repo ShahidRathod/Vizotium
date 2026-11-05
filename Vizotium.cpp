@@ -110,8 +110,9 @@ int main() {
         glClearColor(0.05f, 0.05f, 0.1f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         
-        //update_all();
-        //draw_all(inp);
+        update_all();
+
+        draw_all(inp);
 
         if (draw_field_b) draw_field(inp);
         
@@ -129,6 +130,7 @@ int main() {
             print_vec(camera.free_eye_p);
             */
         }
+
         else {
             camera.no_input();
         }

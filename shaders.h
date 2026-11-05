@@ -261,8 +261,7 @@ void main() {
 
         }
     < / line_if_else>
-
-        clr = color(height[p1_index]);
+    clr = color(height[p1_index]);
 
 }
 
@@ -298,6 +297,7 @@ uniform mat4 MVP;
 out vec3 clr;
 int grid_sz = 500;
 
+float line_thickness = 0.02;
 <$perpen_point>
 
 void main() {

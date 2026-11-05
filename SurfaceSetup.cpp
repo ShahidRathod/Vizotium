@@ -281,7 +281,6 @@ void grid_setup() {
     glUniform1i(grid_shader_grid_szLoc, grid_sz);
     glUniform1i(nolinesLoc, nolines);
 
-
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, rndm_field.id);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 6, rndm_field.id);
 
