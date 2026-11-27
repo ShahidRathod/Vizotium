@@ -45,7 +45,8 @@ struct GlBuffer : ZeroSafeArray<Cbuff_N, T> {
 	void init_buffer() {
 		glGenBuffers(1, &id);
 	}
-	
+
+	// these bit  field goes into inti_buffer as the argument
 	void map_flushexplisit() { map_flags |= GL_MAP_FLUSH_EXPLICIT_BIT; }
 	void map_persistant() { map_flags |= GL_MAP_PERSISTENT_BIT; }
 	void map_coherent() { map_flags |= GL_MAP_COHERENT_BIT; }
@@ -110,7 +111,6 @@ struct GlBuffer : ZeroSafeArray<Cbuff_N, T> {
 
 template <int N,typename T,GLuint buffer_type>
 struct PersistantBuffer : GlBuffer<0,N,T,buffer_type>{};
-
 
 
 template<int CN,int GN, typename T>

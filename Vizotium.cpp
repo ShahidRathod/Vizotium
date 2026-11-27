@@ -16,7 +16,7 @@ void update_rndm_field();
 void draw_grid(bool);
 void draw_all(bool);
 void update_all();
-void new_optimizer();
+void new_optimizer(glm::vec3);
 bool camera_close_surface(glm::vec3& );
 
 extern GLuint mvpLoc;
@@ -78,7 +78,7 @@ void process_input(GLFWwindow* win, Camera& cam) {
         KEY_FUNC_IF(END, glfwSetWindowShouldClose(win, true))
         KEY_FUNC_IF(SPACE, Time.stop_start());
         KEY_FUNC_IF(ENTER, update_rndm_field())
-        KEY_FUNC_IF(RIGHT_SHIFT, new_optimizer())
+        KEY_FUNC_IF(RIGHT_SHIFT, new_optimizer(glm::vec3(0,0,0)))
         KEY_FUNC_IF(UP, update_all())
         KEY_FUNC_IF(K, draw_field_sw())
 
@@ -99,18 +99,18 @@ int main() {
     grid_setup();
     
     optimizer_setup();
-    new_optimizer();
+    new_optimizer(glm::vec3(0, 0, 0));
 
     inp = true;
     while (!glfwWindowShouldClose(window))
     {
-        //CLEAR_SCREEN;
+        CLEAR_SCREEN;
         Time.update();
 
         glClearColor(0.05f, 0.05f, 0.1f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         
-        update_all();
+        //update_all();
 
         draw_all(inp);
 
@@ -141,7 +141,6 @@ int main() {
         glfwPollEvents();
         draw_field_b = true;
         process_input(window, camera);
-
 
     }
 

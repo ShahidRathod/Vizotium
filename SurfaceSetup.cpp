@@ -24,7 +24,7 @@ ComplexNoise<grid_pow> noise;
 VBO<3, glm::vec3> offset;
 
 glm::vec3 offset_data[] = {
-    {  -0.73, 1 - .53, 0.0f },
+    { -0.73, 1 - .53, 0.0f },
     { -0.73, -.53, 0.0f },
     { 1, 0.0f, 0.0f },
 };
@@ -63,14 +63,14 @@ void update_rndm_field() {
     noise.output_grayscale(rndm_field.data);
     noise.grayscale_noise(rndm_field.data + grid_sz_sq);
 
-    //memset(rndm_field_mem, 0.f, grid_sz_sq * sizeof(float));
+    //memset(rndm_field.data, 0, grid_sz_sq * sizeof(float));
     
-    /*for (int i = 0; i < grid_sz; i++) {
+    for (int i = 0; i < grid_sz; i++) {
         for (int j = 0; j < grid_sz; j++) {
             float l = (float)(i) / (grid_sz);
             rndm_field.data[i * grid_sz + j] = l;
         }
-    }*/
+    }
     
     GLenum type = glClientWaitSync(draw_done, 0, (int)1e4);
 
@@ -124,7 +124,6 @@ void setup_surface(GLuint program) {
    
 
     glerror(" e5");
-
 
     rndm_field.bind();
     rndm_field.upload_persistant();
@@ -260,7 +259,7 @@ GLuint grid_mvpLoc;
 GLuint nolinesLoc;
 
 
-int nolines = grid_sz / 3;
+int nolines = grid_sz;
 
 void grid_setup() {
 

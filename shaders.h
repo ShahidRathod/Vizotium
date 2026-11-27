@@ -261,7 +261,7 @@ void main() {
 
         }
     < / line_if_else>
-    clr = color(height[p1_index]);
+        clr = color(height[p1_index]);
 
 }
 
@@ -297,14 +297,14 @@ uniform mat4 MVP;
 out vec3 clr;
 int grid_sz = 500;
 
-float line_thickness = 0.02;
+float line_thickness = 0.002;
 <$perpen_point>
 
 void main() {
 
     <$is_even>;
-    vec3 p1;
-    p1.yz = ep1.zy;
+    vec3 p1 = ep1;
+    p1.yz = p1.zy;
 
     vec4 p1_mvp = MVP * vec4(p1, 1.0);
     vec3 p2 = ep2;

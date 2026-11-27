@@ -3,6 +3,7 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include "Camera.h"
+#include "debug.h"
 
 #define RED "\x1b[31m"
 #define RESET "\x1b[0m"
@@ -159,7 +160,6 @@ inline GLFWwindow* make_window() {
 
 struct CellPerspective {
 
-    
     float quad[4];
     glm::vec3 position;
     glm::vec3 origin;
@@ -191,24 +191,33 @@ struct CellPerspective {
 
     CellPerspective(glm::vec3 pos, float* cell_heights) {
         position = pos;
-
         xi = to_grid(pos.x, grid_sz);
         yi = to_grid(pos.z, grid_sz);
         
-        
+        dbg(xi, yi);
+      
+
         quad[0] = cell_heights[xi + yi * grid_sz];
         quad[1] = cell_heights[xi + 1 + yi * grid_sz];
         quad[2] = cell_heights[xi + (yi + 1) * grid_sz];
         quad[3] = cell_heights[xi + 1 + (yi + 1) * grid_sz];
 
 
-        std::cout << "position ";print_vec(position);
+
+       /* cell_heights[xi + yi * grid_sz] = 1;
+        cell_heights[xi + 1 + yi * grid_sz] = 1;
+        cell_heights[xi + (yi + 1) * grid_sz] = 1;
+        cell_heights[xi + 1 + (yi + 1) * grid_sz] = 1;
+        */
+
+        dbg_iter(position, 3);
 
         origin = glm::vec3(cell_pos(xi, grid_sz), quad[0], cell_pos(yi, grid_sz));
-        std::cout << "origin  ";print_vec(origin);
+        
+        dbg_iter(origin, 3);
 
         relative = position - origin;
-        std::cout << "relative  ";print_vec(relative);
+        dbg_iter(relative, 3);
     } 
 };
 

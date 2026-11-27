@@ -48,7 +48,7 @@ void print_mat(T mat) {
 
 #define RAD(x) glm::radians((x))
 
-constexpr double PI = 3.14159265358979323846;
+
 
 template <typename T> int sgn(T val) {
     return (T(0) < val) - (val < T(0));
