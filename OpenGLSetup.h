@@ -2,6 +2,8 @@
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
+#define GLM_ENABLE_EXPERIMENTAL
+#include <glm/gtx/projection.hpp>
 #include "Camera.h"
 #include "debug.h"
 
@@ -164,7 +166,6 @@ struct CellPerspective {
     glm::vec3 position;
     glm::vec3 origin;
     glm::vec3 relative;
-
     int xi, yi;
 
     int to_grid(float x, int sz) { return (int)((x + 0.5f) * sz); }
@@ -172,8 +173,8 @@ struct CellPerspective {
 
     void get_edges(glm::vec3 & x, glm::vec3 & z) {
 
-        z = glm::normalize(glm::vec3(0.0f, quad[1] - quad[0], 1.0f));
-        x = glm::normalize(glm::vec3(1.0f, quad[2] - quad[0], 0.0f));
+        z = glm::vec3(0.0f, (quad[2] - quad[0]) * grid_sz, 1.0f);
+        x = glm::vec3(1.0f, (quad[1] - quad[0]) * grid_sz, 0.0f);
 
     }
 
@@ -182,19 +183,31 @@ struct CellPerspective {
         glm::vec3 edge_x, edge_z;
         get_edges(edge_x,edge_z);
 
-        std::cout << "edge_x ";print_vec(edge_x);
-        std::cout << "edge_z ";print_vec(edge_z);
+        //dbg_iter(edge_x, 3);
+        //dbg_iter(edge_z, 3);
 
         return glm::normalize(glm::cross(edge_z, edge_x));
 
     }
 
+    glm::vec3 gradient() {
+
+        glm::vec3 edge_x, edge_z, dx, dz;
+        get_edges(edge_x, edge_z);
+
+        dz = edge_z * (quad[2] - quad[0]);
+        dx = edge_x * (quad[1] - quad[0]);
+
+        return glm::normalize(dx + dz);
+
+    }
     CellPerspective(glm::vec3 pos, float* cell_heights) {
+
         position = pos;
         xi = to_grid(pos.x, grid_sz);
         yi = to_grid(pos.z, grid_sz);
         
-        dbg(xi, yi);
+        //dbg(xi, yi);
       
 
         quad[0] = cell_heights[xi + yi * grid_sz];
@@ -203,27 +216,30 @@ struct CellPerspective {
         quad[3] = cell_heights[xi + 1 + (yi + 1) * grid_sz];
 
 
+        //dbg_iter_multi(cell_heights, grid_sz*grid_sz, grid_sz);
 
+        //dbg_iter_multi(quad, 4, 2);
        /* cell_heights[xi + yi * grid_sz] = 1;
         cell_heights[xi + 1 + yi * grid_sz] = 1;
         cell_heights[xi + (yi + 1) * grid_sz] = 1;
         cell_heights[xi + 1 + (yi + 1) * grid_sz] = 1;
         */
 
-        dbg_iter(position, 3);
+        //dbg_iter(position, 3);
 
         origin = glm::vec3(cell_pos(xi, grid_sz), quad[0], cell_pos(yi, grid_sz));
         
-        dbg_iter(origin, 3);
+        //dbg_iter(origin, 3);
 
         relative = position - origin;
-        dbg_iter(relative, 3);
-    } 
+        //dbg_iter(relative, 3);
+    }
+
 };
 
 
 inline bool bound(float x) { 
-    return -0.5f <= x && x <= 0.5f; 
+    return -0.5f < x && x < 0.5f; 
 }
 
 inline bool is_at_surface(glm::vec3 pos) { 

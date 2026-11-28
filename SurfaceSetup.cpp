@@ -23,10 +23,11 @@ ComplexNoise<grid_pow> noise;
 
 VBO<3, glm::vec3> offset;
 
+constexpr float screee_dis = 0.1;
 glm::vec3 offset_data[] = {
-    { -0.73, 1 - .53, 0.0f },
-    { -0.73, -.53, 0.0f },
-    { 1, 0.0f, 0.0f },
+  { -0.73, 1 - .5, 0.0f },
+{ -0.73, -.5, 0.0f },
+{ 1, 0.0f, 0.0f },
 };
 
 glm::vec3* surface_offset = &offset_data[2];
@@ -63,14 +64,15 @@ void update_rndm_field() {
     noise.output_grayscale(rndm_field.data);
     noise.grayscale_noise(rndm_field.data + grid_sz_sq);
 
+    //field_debug
     //memset(rndm_field.data, 0, grid_sz_sq * sizeof(float));
     
-    for (int i = 0; i < grid_sz; i++) {
+    /*for (int i = 0; i < grid_sz; i++) {
         for (int j = 0; j < grid_sz; j++) {
             float l = (float)(i) / (grid_sz);
             rndm_field.data[i * grid_sz + j] = l;
         }
-    }
+    }*/
     
     GLenum type = glClientWaitSync(draw_done, 0, (int)1e4);
 
@@ -237,9 +239,9 @@ void draw_field(bool inp) {
     }
 
     if (inp) update_MVP_n_send(mvpLoc);
-    glEnable(GL_POLYGON_OFFSET_FILL);
-    glPolygonOffset(1.0f, 1.0f);
 
+
+    glPolygonOffset(4.0f, 4.0f);
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
     glDrawElementsInstanced(
@@ -249,7 +251,6 @@ void draw_field(bool inp) {
         nullptr,
         3);
 
-    glDisable(GL_POLYGON_OFFSET_FILL);
     draw_done = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
 }
 
@@ -259,7 +260,7 @@ GLuint grid_mvpLoc;
 GLuint nolinesLoc;
 
 
-int nolines = grid_sz;
+int nolines = grid_sz / 3;
 
 void grid_setup() {
 
@@ -294,7 +295,6 @@ void draw_grid(bool inp) {
         update_MVP_n_send(grid_mvpLoc);
     }
     
-
     glDrawArraysInstanced(
         GL_TRIANGLE_STRIP,
         0,
@@ -306,6 +306,7 @@ void draw_grid(bool inp) {
 
 
 CellPerspective cell_prespective_rndm_field(glm::vec3 pos) {
+    //dbg(rndm_field.data);
     return CellPerspective{ pos,rndm_field.data };
 }
 
@@ -325,8 +326,6 @@ bool camera_close_surface(glm::vec3& cam_pos) {
 
     CellPerspective cell = cell_prespective_rndm_field(pos);
     glm::vec3 normal = cell.normal();
-
-    std::cout << "normal  ";print_vec(normal);
 
     float distance = glm::dot(cell.relative, normal);
     distance -= skin;

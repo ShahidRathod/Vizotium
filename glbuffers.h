@@ -84,6 +84,7 @@ struct GlBuffer : ZeroSafeArray<Cbuff_N, T> {
 			map_flags
 		);
 		this->data = (T*)(mapped_ptr);
+		dbg(mapped_ptr);
 	}
 
 	void map_full() { 

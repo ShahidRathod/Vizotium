@@ -43,7 +43,7 @@ vec3 xyzcoords(int i, float h) {
     float y = y_i;
 
     int is_even = int((x_i + y_i) % 2 != 0);
-    return vec3(x / grid_sz - 0.5, y / grid_sz - 0.5, h);
+    return vec3(x / grid_sz - 0.5, h, y / grid_sz - 0.5);
 }
 < / xyzcoords>
 
@@ -134,15 +134,17 @@ void main() {
 
     if (ins_id == 2)
     {
-        coords.yz = coords.zy;
+        //coords.yz = coords.zy;
         gl_Position = MVP * vec4(coords, 1);
 
     }
     else {
 
+        coords.yz = coords.zy; // this is rotation along x axis
         coords.xy *= mapscale;
         coords.xy += offset.xy;
         coords.z = -1; // map is always closer than 3d surface 
+
         gl_Position = vec4(coords, 1);
         if (ins_id == 1) clr = contour(clr);
 
@@ -241,7 +243,7 @@ void main() {
         int p1_index = index(v_id, ins_id);
 
     vec3 p1 = line_point(v_id, ins_id);
-    p1.yz = p1.zy;
+    //p1.yz = p1.zy;
 
     vec4 p1_mvp = MVP * vec4(p1, 1.0);
     vec3 p2 = line_point(v_id + 2, ins_id);
@@ -254,9 +256,8 @@ void main() {
         }
 
         else {
-            p2.yz = p2.zy;
+            //p2.yz = p2.zy;
             vec4 p2_mvp = MVP * vec4(p2, 1.0);
-
             gl_Position = perpen_point(p1_mvp, p2_mvp);
 
         }
@@ -297,14 +298,14 @@ uniform mat4 MVP;
 out vec3 clr;
 int grid_sz = 500;
 
-float line_thickness = 0.002;
+float line_thickness = 0.001;
 <$perpen_point>
 
 void main() {
 
     <$is_even>;
     vec3 p1 = ep1;
-    p1.yz = p1.zy;
+    //p1.yz = p1.zy;
 
     vec4 p1_mvp = MVP * vec4(p1, 1.0);
     vec3 p2 = ep2;

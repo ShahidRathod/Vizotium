@@ -48,8 +48,6 @@ void print_mat(T mat) {
 
 #define RAD(x) glm::radians((x))
 
-
-
 template <typename T> int sgn(T val) {
     return (T(0) < val) - (val < T(0));
 }
