@@ -105,19 +105,20 @@ int main() {
     
 
 
-    for (int i = 0; i < grid_sz-1; i+=10) {
-        for (int j = 0; j < grid_sz-1; j+=10) {
+    for (int i = 0; i < grid_sz - 1; i += 10) {
+        for (int j = 0; j < grid_sz-1; j+= 10) {
             new_optimizer(glm::vec3((float)i / grid_sz - 0.5, 0, (float)j / grid_sz - 0.5));
         }
     }
-    
-      
+
+    //new_optimizer(glm::vec3(0, 0, 0));
+
 
 
     inp = true;
     while (!glfwWindowShouldClose(window))
     {
-        CLEAR_SCREEN;
+        //CLEAR_SCREEN;
         Time.update();
 
         glClearColor(0.05f, 0.05f, 0.1f, 1.0f);
@@ -136,10 +137,12 @@ int main() {
 
         draw_grid(inp);
         
-        glDisable(GL_POLYGON_OFFSET_FILL);
+        glPolygonOffset(1.0f, 1.0f);
+        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
         draw_all(inp);
 
+        glDisable(GL_POLYGON_OFFSET_FILL);
         if (inp) {
           /*  camera.debug_eye_angles();
             cout << "\nfree position: ";

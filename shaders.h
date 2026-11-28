@@ -205,28 +205,19 @@ vec3 line_point(int v_id, int ins_id) {
 float line_thickness = 0.002;
 
 <perpen_point>
-vec4 perpen_point(vec4 p1_mvp, vec4 p2_mvp) {
+vec4 perpen_point(vec4 pos,vec4 p1_mvp, vec4 p2_mvp) {
 
-    float w1 = p1_mvp[3];
-    float w2 = p2_mvp[3];
+    vec4 s_p1_mvp = p1_mvp / p1_mvp.w;
+    vec4 s_p2_mvp = p2_mvp / p2_mvp.w;
 
-    vec4 s_p1_mvp = p1_mvp / w1;
-    vec4 s_p2_mvp = p2_mvp / w2;
+    vec2 line = s_p2_mvp.xy - s_p1_mvp.xy;
 
-    vec2 line = normalize(s_p2_mvp.xy - s_p1_mvp.xy);
+    vec2 line_p = normalize(vec2(-line.y, line.x));
 
-    vec2 line_p;
-
-    float temp_line_x = line_p.x;
-
-    line_p.x = -line.y;
-    line_p.y = line.x;
-
-    line_p = line_thickness * w1 * line_p;
-
-    p1_mvp.xy += line_p;
-
-    return p1_mvp;
+    return vec4(
+        pos.xy + line_thickness * line_p * pos.w,
+        pos.zw
+    );
 
 }
 < / perpen_point>
@@ -240,29 +231,22 @@ void main() {
     bool is_even = v_id % 2 == 0;
     < / is_even>
 
-        int p1_index = index(v_id, ins_id);
-
+    int p1_index = index(v_id, ins_id);
     vec3 p1 = line_point(v_id, ins_id);
     //p1.yz = p1.zy;
 
     vec4 p1_mvp = MVP * vec4(p1, 1.0);
     vec3 p2 = line_point(v_id + 2, ins_id);
+    
+    if (is_even) {
+        gl_Position = p1_mvp;
+    }
+    else {
+        vec4 p2_mvp = MVP * vec4(p2, 1.0);
+        gl_Position = perpen_point(p1_mvp, p1_mvp, p2_mvp);
+    }
 
-
-    <line_if_else>
-
-        if (is_even) {
-            gl_Position = p1_mvp;
-        }
-
-        else {
-            //p2.yz = p2.zy;
-            vec4 p2_mvp = MVP * vec4(p2, 1.0);
-            gl_Position = perpen_point(p1_mvp, p2_mvp);
-
-        }
-    < / line_if_else>
-        clr = color(height[p1_index]);
+    clr = color(height[p1_index]);
 
 }
 
@@ -299,21 +283,35 @@ out vec3 clr;
 int grid_sz = 500;
 
 float line_thickness = 0.001;
+
 <$perpen_point>
 
 void main() {
 
+
     <$is_even>;
-    vec3 p1 = ep1;
-    //p1.yz = p1.zy;
+    
+    vec4 p1_mvp = MVP * vec4(ep1, 1.0);
+    vec4 p2_mvp = MVP * vec4(ep2, 1.0);
 
-    vec4 p1_mvp = MVP * vec4(p1, 1.0);
-    vec3 p2 = ep2;
+    vec4 pos;
 
-    <$line_if_else>;
+    if (v_id<2) {
+        pos = p1_mvp;
+    }
+    else {
+        pos = p2_mvp;
+    }
 
-    clr = vec3(1, 1, 1);
+    if (is_even) {
+        gl_Position = pos;
+    }
+    else {
 
+        gl_Position = perpen_point(pos, p1_mvp, p2_mvp);
+    }
+
+    clr = vec3(1.0f, 1.0f, 1.0f);
 }
 
 < / vertex>

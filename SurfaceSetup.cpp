@@ -241,7 +241,7 @@ void draw_field(bool inp) {
     if (inp) update_MVP_n_send(mvpLoc);
 
 
-    glPolygonOffset(4.0f, 4.0f);
+    glPolygonOffset(5.0f, 5.0f);
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
     glDrawElementsInstanced(

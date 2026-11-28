@@ -201,6 +201,7 @@ struct CellPerspective {
         return glm::normalize(dx + dz);
 
     }
+
     CellPerspective(glm::vec3 pos, float* cell_heights) {
 
         position = pos;
