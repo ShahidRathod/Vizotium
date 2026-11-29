@@ -24,16 +24,43 @@ ComplexNoise<grid_pow> noise;
 VBO<3, glm::vec3> offset;
 
 constexpr float screee_dis = 0.1;
+
+constexpr float map_margin_px = 20.0f;
+constexpr float map_gap_px = 10.0f;
+
 glm::vec3 offset_data[] = {
-  { -0.73, 1 - .5, 0.0f },
-{ -0.73, -.5, 0.0f },
-{ 1, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 0.0f }, // top map, placed by update_map_offsets()
+    { 0.0f, 0.0f, 0.0f }, // bottom map, placed by update_map_offsets()
+    { 1, 0.0f, 0.0f },
 };
 
 glm::vec3* surface_offset = &offset_data[2];
 glm::vec3* offset_ptr;
-glm::vec2 mapscale = { 0.5,0.5 };
+glm::vec2 mapscale = { 0.5f * map_scale, 0.5f * map_scale };
 bool win_resized = true;
+bool map_offsets_ready = false;
+
+void update_map_offsets() {
+    float left_margin = 2.0f * map_margin_px / winwidth;
+    float bottom_margin = 2.0f * map_margin_px / winheight;
+    float gap = 2.0f * map_gap_px / winheight;
+
+    float map_w = mapscale.x;
+    float map_h = mapscale.y;
+
+    float x = -1.0f + left_margin + map_w * 0.5f;
+    float bottom_y = -1.0f + bottom_margin + map_h * 0.5f;
+    float top_y = bottom_y + map_h + gap;
+
+    offset_data[0] = { x, top_y, 0.0f };
+    offset_data[1] = { x, bottom_y, 0.0f };
+
+    if (map_offsets_ready) {
+        memcpy(offset.data, offset_data, sizeof(offset_data));
+        offset.bind();
+        offset.upload(GL_STATIC_DRAW);
+    }
+}
 
 SurfaceEBO<grid_sz> sur_ebo;
 // random fields
@@ -93,6 +120,7 @@ void update_rndm_field() {
 }
 void setup_surface(GLuint program) {
 
+    update_map_offsets();
     memcpy(offset.data, &offset_data, sizeof(offset_data));
 
     glerror(" e1");
@@ -190,6 +218,7 @@ void setup_surface(GLuint program) {
 
     offset.bind();
     offset.upload(GL_STATIC_DRAW);
+    map_offsets_ready = true;
     glVertexAttribPointer(
         offset_layout,
         3,

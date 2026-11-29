@@ -65,13 +65,16 @@ void main()
 
 <fragment>
 #version 440 core
+const float opacity = 1.0;
+<color>
 in vec3 clr;
 out vec4 FragColor;
 
 void main()
 {
-    FragColor = vec4(clr, 1.0);
+    FragColor = vec4(clr, opacity);
 }
+</color>
 < / fragment>
 
 
@@ -318,7 +321,9 @@ void main() {
 
 
 <fragment>
-<$heightmap:fragment>
+#version 440 core
+const float opacity = 0.7;
+<$heightmap:fragment:color>
 < / fragment>
 
 < / trial>

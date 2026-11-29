@@ -20,6 +20,7 @@ void reset_all();
 void update_all();
 void new_optimizer(glm::vec3);
 bool camera_close_surface(glm::vec3& );
+void check_all();
 
 extern GLuint mvpLoc;
 extern GLuint grid_mvpLoc;
@@ -47,46 +48,57 @@ constexpr float move_v = 0.0002;
 constexpr float v_limit = 0.02;
 
 glm::vec3 acceleration = { 0.f, 0.f, 0.f };
+std::vector<int> pressed, prev_pressed;
+
+void nofn() {}
 
 void process_input(GLFWwindow* win, Camera& cam) {
 
-    acceleration = glm::vec3(0.f);
+    acceleration = glm::vec3(
+        -glm::sign(cam.free_velct.x) * move_v,
+        -glm::sign(cam.free_velct.y) * move_v,
+        -glm::sign(cam.free_velct.z) * move_v
+    );
 
-        KEY_FUNC_IF(UP, cam.scale_inc(0.01f))
-            KEY_FUNC_IF(DOWN, cam.scale_inc(-0.01f))
+    /*PROCESS_KEY(D, cam.inc_yaw(2.f), cam.inc_yaw(2.f), nofn());
+    PROCESS_KEY(A, cam.inc_yaw(-2.f), cam.inc_yaw(-2.f), nofn());
+    PROCESS_KEY(W, cam.inc_pitch(2.f), cam.inc_pitch(2.f), nofn());
+    PROCESS_KEY(S, cam.inc_pitch(-2.f), cam.inc_pitch(-2.f), nofn());
+    */
 
-            /*KEY_FUNC_ELSE_IF(D, cam.inc_yaw(2.f))
-            KEY_FUNC_ELSE_IF(A, cam.inc_yaw(-2.f))
-            KEY_FUNC_ELSE_IF(W, cam.inc_pitch(2.f))
-            KEY_FUNC_ELSE_IF(S, cam.inc_pitch(-2.f))
-            */
+    PROCESS_KEY(D, acceleration.z = -move_v, acceleration.z = -move_v, nofn());
+    PROCESS_KEY(A, acceleration.z = +move_v, acceleration.z = +move_v, nofn());
 
-            KEY_FUNC_IF(A, acceleration.z = +move_v)
-            KEY_FUNC_ELSE_IF(D, acceleration.z = -move_v)
-            else acceleration.z = -glm::sign(cam.free_velct.z) * move_v;
+    PROCESS_KEY(S, acceleration.x = +move_v, acceleration.x = +move_v, nofn());
+    PROCESS_KEY(W, acceleration.x = -move_v, acceleration.x = -move_v, nofn());
 
-            KEY_FUNC_IF(W, acceleration.x = -move_v)
-            KEY_FUNC_ELSE_IF(S, acceleration.x = +move_v)
-            else acceleration.x = -glm::sign(cam.free_velct.x) * move_v;
+    PROCESS_KEY(LEFT_ALT, acceleration.y = -move_v, acceleration.y = -move_v, nofn());
+    PROCESS_KEY(SPACE, acceleration.y = +move_v, acceleration.y = +move_v, nofn());
 
-            KEY_FUNC_IF(SPACE, acceleration.y = +move_v)
-            KEY_FUNC_ELSE_IF(LEFT_ALT, acceleration.y = -move_v)
-            else acceleration.y = -glm::sign(cam.free_velct.y) * move_v;
+    PROCESS_KEY(DOWN, cam.scale_inc(-0.01f), cam.scale_inc(-0.01f), nofn());
+    PROCESS_KEY(UP, cam.scale_inc(0.01f), cam.scale_inc(0.01f), nofn());
 
-            KEY_FUNC_IF(8, cam.scale_inc(0.05f))
-            KEY_FUNC_IF(2, cam.scale_inc(-0.05f))
+    PROCESS_KEY(2, cam.scale_inc(-0.05f), cam.scale_inc(-0.05f), nofn());
+    PROCESS_KEY(8, cam.scale_inc(0.05f), cam.scale_inc(0.05f), nofn());
 
+    PROCESS_KEY(END, glfwSetWindowShouldClose(win, true), nofn(), nofn());
+    PROCESS_KEY(ENTER, update_rndm_field(); clear_all(), nofn(), nofn());
+    PROCESS_KEY(RIGHT_SHIFT, new_optimizer(glm::vec3(0, 0, 0)), nofn(), nofn());
+    PROCESS_KEY(UP, update_all(), update_all(), nofn());
+    PROCESS_KEY(LEFT, reset_all(), nofn(), nofn());
+    PROCESS_KEY(K, draw_field_sw(), draw_field_sw(), nofn());
 
-        KEY_FUNC_IF(END, glfwSetWindowShouldClose(win, true))
-        KEY_FUNC_IF(SPACE, Time.stop_start());
-        KEY_FUNC_IF(ENTER, update_rndm_field();clear_all())
-        KEY_FUNC_IF(RIGHT_SHIFT, new_optimizer(glm::vec3(0,0,0)))
-        KEY_FUNC_IF(UP, update_all())
-        KEY_FUNC_IF(LEFT, reset_all())
-        KEY_FUNC_IF(K, draw_field_sw())
+    inp = cam.update_camera(acceleration, v_limit) || inp;
+    camera_close_surface(cam.free_pos);
 
-        inp = cam.update_camera(acceleration, v_limit) || inp;
-        camera_close_surface(cam.free_pos);
+    // Snapshot the current key state once, after every PROCESS_KEY call
+    // has finished using the previous frame's snapshot.
+    pressed.clear();
+    for (int key = GLFW_KEY_SPACE; key <= GLFW_KEY_LAST; ++key) {
+        if (glfwGetKey(win, key) == GLFW_PRESS)
+            pressed.push_back(key);
+    }
+    prev_pressed.swap(pressed);
 }
 
 int main() {
@@ -105,28 +117,26 @@ int main() {
     
 
 
-    for (int i = 0; i < grid_sz - 1; i += 10) {
-        for (int j = 0; j < grid_sz-1; j+= 10) {
+    int bound = 0;
+    for (int i = bound; i < grid_sz - bound; i += 10) {
+        for (int j = bound; j < grid_sz- bound; j+= 10) {
             new_optimizer(glm::vec3((float)i / grid_sz - 0.5, 0, (float)j / grid_sz - 0.5));
         }
     }
 
     //new_optimizer(glm::vec3(0, 0, 0));
 
-
-
+   
     inp = true;
     while (!glfwWindowShouldClose(window))
     {
         //CLEAR_SCREEN;
-        Time.update();
+       
 
         glClearColor(0.05f, 0.05f, 0.1f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         glEnable(GL_POLYGON_OFFSET_FILL);
-
-      
 
         update_all();
         if (draw_field_b) draw_field(inp);
@@ -172,6 +182,8 @@ int main() {
 
     glfwDestroyWindow(window);
     glfwTerminate();
+
+    check_all();
 
     return 0;
 }

@@ -6,6 +6,7 @@
 #include <glm/gtx/projection.hpp>
 #include "Camera.h"
 #include "debug.h"
+#include <chrono>
 
 #define RED "\x1b[31m"
 #define RESET "\x1b[0m"
@@ -50,6 +51,8 @@ inline float winheight = 720;
 inline Camera camera;
 
 extern glm::vec2 mapscale;
+inline constexpr float map_scale = 0.75f; // 25% smaller than the previous map size
+void update_map_offsets();
 extern const int  grid_sz;
 extern bool win_resized ;
 
@@ -65,8 +68,8 @@ inline void framebuffer_size_callback(GLFWwindow*, int width, int height) {
 
     camera.aspect = winwidth / winheight;
 
-    mapscale = glm::vec2{ height,width };
-    mapscale = glm::normalize(mapscale);
+    mapscale = map_scale * glm::normalize(glm::vec2{ height,width });
+    update_map_offsets();
     win_resized = true;
 }
 
@@ -75,27 +78,15 @@ inline void mouse_callback(GLFWwindow*, double x, double y) {
     inp = true;
 }
 
+namespace Time {
 
-struct TimeObj {
-    float time = 0.0;
-    float inc = 0.01;
-    bool status = true;
-    float time_stmp = 0;
-    void stop_start() {
-        if (time_stmp >= inc * 10) {
-            status = !status;
-            time_stmp = 0;
-        }
+    using namespace std::chrono;
 
-    }
-    void update() {
-        if (status) time += inc;
-        time_stmp += inc;
-    }
+    struct TimeObj {
 
-};
-
-inline TimeObj Time{};
+    };
+}
+inline Time::TimeObj program_time{};
 
 
 inline GLFWwindow* make_window() {
@@ -141,21 +132,26 @@ inline GLFWwindow* make_window() {
     return window;
 }
 
-
-#define KEY_FUNC_HLPR(key, func)                      \
-    (glfwGetKey(win, GLFW_KEY_##key) == GLFW_PRESS) { \
-        inp = true;                                 \
-        func;                                         \
-        cout << #key;                                 \
-    }
-
-#define KEY_FUNC_IF(key, func) if KEY_FUNC_HLPR (key, func)
-#define KEY_FUNC_ELSE_IF(key, func) else KEY_FUNC_IF(key, func)
-
+#define PROCESS_KEY(key, fn1, fn2, fn3)                         \
+    do {                                                        \
+        bool curr = glfwGetKey(win, GLFW_KEY_##key) == GLFW_PRESS; \
+        bool prev = false;                                      \
+        for (auto& k : prev_pressed) {                          \
+            if (k == GLFW_KEY_##key) {                          \
+                prev = true;                                    \
+                break;                                          \
+            }                                                   \
+        }                                                       \
+        if (curr && !prev) { fn1; }                             \
+        else if (curr && prev) { fn2; }                         \
+        else if (!curr && prev) { fn3; }                        \
+        if (curr) inp = true;                                   \
+    } while (0)
 
 #define CLEAR_SCREEN std::cout << "\033[2J\033[1;1H"
-
 #define glerror(str)  std::cout <<  str << glGetError() << "\n";
+
+
 
 
 
