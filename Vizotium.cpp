@@ -21,6 +21,8 @@ void update_all();
 void new_optimizer(glm::vec3);
 bool camera_close_surface(glm::vec3& );
 void check_all();
+void draw_crosshair();
+void setup_crosshair();
 
 extern GLuint mvpLoc;
 extern GLuint grid_mvpLoc;
@@ -52,6 +54,7 @@ std::vector<int> pressed, prev_pressed;
 
 void nofn() {}
 
+extern bool ui_mode;
 void process_input(GLFWwindow* win, Camera& cam) {
 
     acceleration = glm::vec3(
@@ -87,7 +90,10 @@ void process_input(GLFWwindow* win, Camera& cam) {
     PROCESS_KEY(UP, update_all(), update_all(), nofn());
     PROCESS_KEY(LEFT, reset_all(), nofn(), nofn());
     PROCESS_KEY(K, draw_field_sw(), draw_field_sw(), nofn());
+    PROCESS_KEY(ESCAPE, ui_mode ^= 1, nofn(), nofn());
 
+    
+    //PROCESS_KEY(ESCAPE,);
     inp = cam.update_camera(acceleration, v_limit) || inp;
     camera_close_surface(cam.free_pos);
 
@@ -99,11 +105,12 @@ void process_input(GLFWwindow* win, Camera& cam) {
             pressed.push_back(key);
     }
     prev_pressed.swap(pressed);
+
 }
 
 int main() {
 
-
+    
     ShaderReader<shader_file_sz, max_tags> shader_reader("shaders.h");
     reader = &shader_reader;
     mat_debug = false;
@@ -111,11 +118,12 @@ int main() {
     GLFWwindow* window = make_window();
     framebuffer_size_callback(window, winwidth, winheight);
     GLuint surface_program = surface_setup();
+
     grid_setup();
     
     optimizer_setup();
     
-
+    setup_crosshair();
 
     int bound = 0;
     for (int i = bound; i < grid_sz - bound; i += 10) {
@@ -124,8 +132,7 @@ int main() {
         }
     }
 
-    //new_optimizer(glm::vec3(0, 0, 0));
-
+    //new_optimizer(glm::vec3(0, 0, 0));Gl
    
     inp = true;
     while (!glfwWindowShouldClose(window))
@@ -137,6 +144,8 @@ int main() {
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         glEnable(GL_POLYGON_OFFSET_FILL);
+
+        draw_crosshair();
 
         update_all();
         if (draw_field_b) draw_field(inp);

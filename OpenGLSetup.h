@@ -55,8 +55,8 @@ inline constexpr float map_scale = 0.75f; // 25% smaller than the previous map s
 void update_map_offsets();
 extern const int  grid_sz;
 extern bool win_resized ;
-
 extern bool inp;
+extern glm::vec2 ch_mapscale;
 
 inline void framebuffer_size_callback(GLFWwindow*, int width, int height) {
     glViewport(0, 0, width, height);
@@ -69,12 +69,20 @@ inline void framebuffer_size_callback(GLFWwindow*, int width, int height) {
     camera.aspect = winwidth / winheight;
 
     mapscale = map_scale * glm::normalize(glm::vec2{ height,width });
+    
+    ch_mapscale = glm::vec2{ width,height };
+
     update_map_offsets();
     win_resized = true;
 }
 
+void update_crosshair_pos(float, float);
+
 inline void mouse_callback(GLFWwindow*, double x, double y) {
+
     camera.calibrate_eye(x, y);
+    update_crosshair_pos(x, y);
+
     inp = true;
 }
 
@@ -97,6 +105,7 @@ inline GLFWwindow* make_window() {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 4);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+   
 
     GLFWwindow* window =
         glfwCreateWindow(winwidth, winheight, "vizotium", nullptr, nullptr);
@@ -113,19 +122,21 @@ inline GLFWwindow* make_window() {
         std::exit(EXIT_FAILURE);
     }
 
+    //glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
     glfwSetCursorPosCallback(window, mouse_callback);
     glEnable(GL_MULTISAMPLE);
     glEnable(GL_DEPTH_TEST);
 
-    glEnable(GL_DEBUG_OUTPUT);
-    glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
+    //glEnable(GL_DEBUG_OUTPUT);
+    //glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
 
-    glDebugMessageCallback([](GLenum source, GLenum type, GLuint id, GLenum severity,
+    /*glDebugMessageCallback([](GLenum source, GLenum type, GLuint id, GLenum severity,
         GLsizei length, const GLchar* message, const void* userParam) {
             fprintf(stderr, "\n\nGL CALLBACK: %s type = 0x%x\n severity = 0x%x\n message = %s\n",
                 (type == GL_DEBUG_TYPE_ERROR ? "** GL ERROR **" : ""), type, severity, message);
         }, nullptr);
+        */
 
     glViewport(0, 0, 1280, 720);
 
@@ -242,4 +253,7 @@ inline bool bound(float x) {
 inline bool is_at_surface(glm::vec3 pos) { 
     return bound(pos.x) && bound(pos.z); 
 }
+
+
+
 

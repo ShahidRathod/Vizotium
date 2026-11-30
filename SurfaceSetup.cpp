@@ -118,6 +118,7 @@ void update_rndm_field() {
     }
     rndm_field.flushfull();
 }
+
 void setup_surface(GLuint program) {
 
     update_map_offsets();

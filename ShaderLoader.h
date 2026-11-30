@@ -381,6 +381,7 @@ struct ShaderReader {
         GLint compile_success;
         GLuint compiled_shader = compile_shader(type,writer.dst,compile_success);
         
+        dbg(compile_success);
 
         if (!compile_success) {
             std::cout << RED << "ERROR in (" << shader_name << ") (" << enitity<<

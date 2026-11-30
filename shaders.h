@@ -329,6 +329,52 @@ const float opacity = 0.7;
 < / trial>
 
 
+<crosshair>
+
+<vertex>
+#version 440 core
+
+uniform vec2 position;
+uniform vec2 mapscale;
+
+const vec2 points[] = vec2[](
+    
+    vec2(-0.02, -0.002),
+    vec2(0.02, -0.002),
+    vec2(0.02, 0.002),
+
+    vec2(-0.02, -0.002),
+    vec2(0.02, 0.002),
+    vec2(-0.02, 0.002),
+
+    // Vertical line
+    vec2(-0.002, -0.02),
+    vec2(0.002, -0.02),
+    vec2(0.002, 0.02),
+
+    vec2(-0.002, -0.02),
+    vec2(0.002, 0.02),
+    vec2(-0.002, 0.02)
+    );
+
+out vec3 clr;
+
+void main()
+{
+    vec2 ndc = points[gl_VertexID] * mapscale * 1.5;
+    gl_Position = vec4(ndc + position, -1.0, 1.0);
+    
+    clr = vec3(1, 1, 1);
+}
+
+</vertex>
+
+<fragment>
+<$heightmap:fragment>
+</fragment>
+
+</crosshair>
+
 <debug>
 <vertex>
 #version 440 core
@@ -346,12 +392,12 @@ const vec3 vertices[3] = vec3[3](
 void main() {
     <$is_even>;
 
-    gl_Position = MVP * vec4(vertices[v_id], 1);
+    gl_Position = MVP * vec4(vertices[v_id], 1) * mapscale;
     clr = vec3(1, 1, 1);
 
 }
 
-< / vertex>
+</vertex>
 
 <fragment>
 <$heightmap:fragment>

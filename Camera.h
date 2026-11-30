@@ -9,11 +9,11 @@
 #include <glm/gtx/rotate_vector.hpp>
 
 #include <limits>
+#include "debug.h"
 
 inline float min_float = std::numeric_limits<float>::min();
 
 inline bool mat_debug = true;
-
 template <typename T>
 void print_vec(T vec) {
     for (int i = 0; i < T::length(); i++) {
@@ -53,7 +53,7 @@ template <typename T> int sgn(T val) {
 }
 
 extern glm::vec3* surface_offset;
-
+extern bool ui_mode;
 
 struct Camera {
     float yaw = 90.f;
@@ -69,6 +69,7 @@ struct Camera {
 
     glm::vec3 free_eye;
     glm::vec3 free_eye_p;
+    glm::vec3 free_eye_right;
 
     float eye_yaw;
     float eye_pitch;
@@ -76,10 +77,11 @@ struct Camera {
     float mouse_x;
     float mouse_y;
 
-    float dx, dy;
+    float dx = 0, dy = 0;
 
     float mouse_x_centre;
     float mouse_y_centre;
+    bool first_update = true;
 
     Camera() {
 
@@ -175,16 +177,20 @@ struct Camera {
         glm::mat4 view(1);
         //glm::translate(view, free_position);
 
-      
+
         int upsign = sgn(cos(RAD(eye_pitch)));
-        view *= glm::lookAt(free_pos, free_pos-free_eye, glm::vec3(0, upsign, 0));
+        glm::vec3 free_up = free_eye_p;
+        free_up.y *= upsign;
+        view *= glm::lookAt(free_pos, free_pos - free_eye, free_up);
 
         return perspective() * view;
     }
 
-
     bool update_camera(glm::vec3& acc, float acc_limit) {
-        glm::vec3 dirtn[3] = { free_eye, Y_AXIS_VEC3, free_eye_p };
+
+        glm::vec3 free_eye_right = glm::cross(free_eye, free_eye_p);
+        // free_eye = face of front 
+        glm::vec3 dirtn[3] = { free_eye, Y_AXIS_VEC3, free_eye_right };
         bool moving = false;
         std::cout << "\n";
         for (int i = 0; i < 3; i++) {
@@ -212,20 +218,32 @@ struct Camera {
     }
 
 
-    glm::vec3  apply_mouse_rotation(glm::vec3 & eye,glm::vec3 axis2) {
-        
-        eye = glm::rotate(eye, RAD(eye_yaw), -Y_AXIS_VEC3);
-        glm::vec3 rotated_z = glm::rotate(Z_AXIS_VEC3, RAD(eye_yaw), -Y_AXIS_VEC3);
-        eye = glm::rotate(eye, RAD(eye_pitch), rotated_z);
+    glm::vec3  apply_mouse_rotation(
+        glm::vec3 & eye,
+        glm::vec3 axis1,glm::vec3 axis2) {
+
+        eye = glm::rotate(eye, RAD(eye_pitch), axis1);
+
+        glm::vec3 rotated_axis2 = glm::rotate(axis2, RAD(eye_yaw), axis1);
+        eye = glm::rotate(eye, RAD(eye_yaw), axis2);
 
         return eye;
     }
 
-    void calibrate_eye(float x,float y) {
+    void calibrate_eye(float x, float y) {
 
-        dx = (x-mouse_x)/4;
-        dy = (y-mouse_y)/4;
+        //if (ui_mode) return;
 
+        if (!first_update && !ui_mode) {
+            dx = (x - mouse_x) / 3;
+            dy = (y - mouse_y) / 3;
+        }
+        else {
+            dx = 0;
+            dy = 0;
+        }
+
+        first_update = false;
         mouse_x = x;
         mouse_y = y;
 
@@ -233,13 +251,14 @@ struct Camera {
         eye_pitch += dy;
 
         glm::vec3 base_eye(1, 0, 0);
-
-        glm::vec3 base_eye_p(0, 0, 1);
+        glm::vec3 base_eye_p(0, 1, 0);
 
         
-        free_eye = apply_mouse_rotation(base_eye,Z_AXIS_VEC3);
-        free_eye_p = apply_mouse_rotation(base_eye_p,Z_AXIS_VEC3);
+        free_eye = apply_mouse_rotation(base_eye,Z_AXIS_VEC3,-Y_AXIS_VEC3);
+        free_eye_p = apply_mouse_rotation(base_eye_p, Z_AXIS_VEC3, -Y_AXIS_VEC3);
+        free_eye_right = glm::cross(free_eye, free_eye_p);
 
+       
 
         /*print_vec(free_eye);
         print_vec(free_eye_p);
