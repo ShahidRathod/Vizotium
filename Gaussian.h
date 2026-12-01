@@ -243,7 +243,7 @@ struct FFT2D {
 };
 
 #define DECLARE_CONSTEXPR_GRID_SZ \
-constexpr int grid_pow = 6;\
+constexpr int grid_pow = 8;\
 constexpr int grid_sz = 1 << grid_pow;\
 
 DECLARE_CONSTEXPR_GRID_SZ

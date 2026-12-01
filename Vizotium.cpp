@@ -174,11 +174,11 @@ int main() {
     setup_crosshair();
 
     int bound = 0;
-    for (int i = bound; i < grid_sz - bound; i += 10) {
+    /*for (int i = bound; i < grid_sz - bound; i += 10) {
         for (int j = bound; j < grid_sz- bound; j+= 10) {
             new_optimizer(glm::vec3((float)i / grid_sz - 0.5, 0, (float)j / grid_sz - 0.5));
         }
-    }
+    }*/
 
     //new_optimizer(glm::vec3(0, 0, 0));Gl
    
@@ -208,7 +208,7 @@ int main() {
         glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
         draw_all(inp);
-        add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode),
+        //add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode),
 
         glDisable(GL_POLYGON_OFFSET_FILL);
         if (inp) {

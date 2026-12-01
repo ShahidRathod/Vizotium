@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "OpenGLSetup.h"
 #include "Gaussian.h"
+#include <utility>
+
 
 # define DEBUG_VAR(x) std::cout << ##x <<" " <<x<<"\n"
 
@@ -92,7 +94,7 @@ void update_rndm_field() {
     noise.grayscale_noise(rndm_field.data + grid_sz_sq);
 
     //field_debug
-    memset(rndm_field.data, 0.5, grid_sz_sq * sizeof(float));
+    //memset(rndm_field.data, 0.5, grid_sz_sq * sizeof(float));
     
     /*for (int i = 0; i < grid_sz; i++) {
         for (int j = 0; j < grid_sz; j++) {
@@ -367,7 +369,7 @@ bool camera_close_surface(glm::vec3& cam_pos) {
 
 }
 
-bool cursr_on_surface(glm::vec3 cam_pos,glm::vec3 eye,glm::vec3& point_pos) {
+bool cursr_on_surface(glm::vec3 cam_pos, glm::vec3 eye, glm::vec3& point_pos) {
 
     int i = 0;
     int bound_count = 0;
@@ -396,27 +398,37 @@ bool cursr_on_surface(glm::vec3 cam_pos,glm::vec3 eye,glm::vec3& point_pos) {
         }
 
         intrcpt = (float)((int)(intrcpt * grid_sz)) / grid_sz;
-        
+
         if (bound(intrcpt)) {
             glm::vec3 point(0);
             point[intrcpt_indx] = intrcpt;
 
             if (i >= 2) side *= -1;
-            
+
             point[side_indx] = side;
 
 
-             //y = yp + m1(x - xp) + m2(z-zp) 
+            //y = yp + m1(x - xp) + m2(z-zp) 
 
-            float m1 = eye.y / eye.x;
-            float m2 = eye.y / eye.z;
+            float mx = eye.y / eye.x;
+            float mz = eye.y / eye.z;
 
-            point.y =  cam_pos.y
-                + m1 * (point.x - cam_pos.x)
-                + m2 * (point.z - cam_pos.z);
+            bool mx_bound = std::abs(mx) < 15;
+            bool mz_bound = std::abs(mz) < 15;
 
+            mx = mx_bound ? mx : 0;
+            mz = mz_bound ? mz : 0;
+
+            dbg(mx, mz);
+
+            float height = cam_pos.y
+                + (mx * (point.x - cam_pos.x)
+                    + mz * (point.z - cam_pos.z))
+                / (mx_bound + mz_bound);
+
+            point.y = height;
             lines[bound_count] = point;
-            dbg(side_indx, intrcpt_indx, i);
+            //dbg(side_indx, intrcpt_indx, i);
             bound_count++;
         }
         i++;
@@ -425,6 +437,10 @@ bool cursr_on_surface(glm::vec3 cam_pos,glm::vec3 eye,glm::vec3& point_pos) {
     if (bound_count < 2) return false;
     //dbg_iter(lines[start], 3);
     //dbg_iter(lines[end], 3);
+    if (glm::length(lines[start] - cam_pos) > 
+        glm::length(lines[end] - cam_pos)) {
+        std::swap(lines[start], lines[end]);
+    }
 
     glm::vec3 line_strip = lines[start];
     glm::vec3 directn = glm::normalize(lines[end] - lines[start]);
@@ -432,6 +448,7 @@ bool cursr_on_surface(glm::vec3 cam_pos,glm::vec3 eye,glm::vec3& point_pos) {
     //dbg_iter(line_strip, 3);
     std::vector<int> x_indx, z_indx;
 
+    int v = 0;
     while (open_is_at_surface(line_strip)) {
 
         int x = (line_strip.x + 0.5) * grid_sz;
@@ -440,9 +457,21 @@ bool cursr_on_surface(glm::vec3 cam_pos,glm::vec3 eye,glm::vec3& point_pos) {
         z_indx.push_back(z);
 
         //dbg(x, z);
-        rndm_field.data[x + z * grid_sz] = line_strip.y;
+        //rndm_field.data[x + z * grid_sz] = line_strip.y;
         //rndm_field.data[z + x * grid_sz] = 0.3;
+        float& h = rndm_field.data[x + z * grid_sz];
+        
+        if (std::abs(h - line_strip.y) < 0.01) {
+            CellPerspective cell = cell_prespective_rndm_field(line_strip);
+            point_pos = cell.point_on_quad();
+            return true;
+        }
+
         line_strip += (directn / (float)grid_sz);
+
+        
+        //if (v > grid_sz / 2) { break; }
+        v++;
     }
 
     /*for (int i = 0; i < x_indx.size(); i++) {
@@ -451,17 +480,19 @@ bool cursr_on_surface(glm::vec3 cam_pos,glm::vec3 eye,glm::vec3& point_pos) {
         rndm_field.data[x + z * grid_sz] = 0;
     }*/
 
-    return true;
+    return false;
 
 
 }
+void new_optimizer(glm::vec3);
 
 void add_optim_at_cursr(glm::vec3 cam_pos, glm::vec3 eye,bool ui_mode) {
     glm::vec3 point_pos;
 
-    if (ui_mode || 
-        !cursr_on_surface(cam_pos, eye, point_pos)) {
-        return;
+    if (!ui_mode &&
+        cursr_on_surface(cam_pos, eye, point_pos)) {
+
+        new_optimizer(point_pos);
     }
 
 

@@ -6,6 +6,7 @@
 #include <glm/gtx/projection.hpp>
 #include "Camera.h"
 #include "debug.h"
+
 #include <chrono>
 
 #define RED "\x1b[31m"
@@ -243,6 +244,9 @@ struct CellPerspective {
         //dbg_iter(relative, 3);
     }
 
+    glm::vec3 point_on_quad() {
+        return position -= glm::proj(relative, normal());
+    }
 };
 
 

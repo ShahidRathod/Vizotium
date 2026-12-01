@@ -322,7 +322,7 @@ void main() {
 
 <fragment>
 #version 440 core
-const float opacity = 0.7;
+const float opacity = 1;
 <$heightmap:fragment:color>
 < / fragment>
 
