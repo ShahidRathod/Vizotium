@@ -23,6 +23,7 @@ bool camera_close_surface(glm::vec3& );
 void check_all();
 void draw_crosshair();
 void setup_crosshair();
+void add_optim_at_cursr(glm::vec3,glm::vec3,bool);
 
 extern GLuint mvpLoc;
 extern GLuint grid_mvpLoc;
@@ -69,31 +70,78 @@ void process_input(GLFWwindow* win, Camera& cam) {
     PROCESS_KEY(S, cam.inc_pitch(-2.f), cam.inc_pitch(-2.f), nofn());
     */
 
-    PROCESS_KEY(D, acceleration.z = -move_v, acceleration.z = -move_v, nofn());
-    PROCESS_KEY(A, acceleration.z = +move_v, acceleration.z = +move_v, nofn());
+    PROCESS_KEY(D, 
+        acceleration.z = -move_v, 
+        acceleration.z = -move_v, 
+        nofn());
+    PROCESS_KEY(A, 
+        acceleration.z = +move_v, 
+        acceleration.z = +move_v, 
+        nofn());
+    PROCESS_KEY(S, 
+        acceleration.x = +move_v, 
+        acceleration.x = +move_v, 
+        nofn());
+    PROCESS_KEY(W, 
+        acceleration.x = -move_v, 
+        acceleration.x = -move_v, 
+        nofn());
+    PROCESS_KEY(LEFT_ALT, 
+        acceleration.y = -move_v, 
+        acceleration.y = -move_v, 
+        nofn());
+    PROCESS_KEY(SPACE, 
+        acceleration.y = +move_v, 
+        acceleration.y = +move_v, 
+        nofn());
+    PROCESS_KEY(DOWN, 
+        cam.scale_inc(-0.01f), 
+        cam.scale_inc(-0.01f), 
+        nofn());
+    PROCESS_KEY(UP, 
+        cam.scale_inc(0.01f), 
+        cam.scale_inc(0.01f), 
+        nofn());
+    PROCESS_KEY(2, 
+        cam.scale_inc(-0.05f), 
+        cam.scale_inc(-0.05f), 
+        nofn());
+    PROCESS_KEY(8, 
+        cam.scale_inc(0.05f), 
+        cam.scale_inc(0.05f), 
+        nofn());
+    PROCESS_KEY(END, 
+        glfwSetWindowShouldClose(win, true), 
+        nofn(), 
+        nofn());
+    PROCESS_KEY(ENTER,
+        update_rndm_field();
+    clear_all(),
+        nofn(),
+        nofn());
+    PROCESS_KEY(LEFT_SHIFT, 
+        add_optim_at_cursr(camera.free_pos,camera.free_eye,ui_mode), 
+        add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode),
+        ,
+        nofn());
+    PROCESS_KEY(UP, 
+        update_all(), 
+        update_all(), 
+        nofn());
+    PROCESS_KEY(LEFT, 
+        reset_all(), 
+        nofn(), 
+        nofn());
+    PROCESS_KEY(K, 
+        draw_field_sw(), 
+        draw_field_sw(), 
+        nofn());
+    PROCESS_KEY(ESCAPE,
+        ui_mode ^= 1,
+        nofn(),
+        nofn());
 
-    PROCESS_KEY(S, acceleration.x = +move_v, acceleration.x = +move_v, nofn());
-    PROCESS_KEY(W, acceleration.x = -move_v, acceleration.x = -move_v, nofn());
 
-    PROCESS_KEY(LEFT_ALT, acceleration.y = -move_v, acceleration.y = -move_v, nofn());
-    PROCESS_KEY(SPACE, acceleration.y = +move_v, acceleration.y = +move_v, nofn());
-
-    PROCESS_KEY(DOWN, cam.scale_inc(-0.01f), cam.scale_inc(-0.01f), nofn());
-    PROCESS_KEY(UP, cam.scale_inc(0.01f), cam.scale_inc(0.01f), nofn());
-
-    PROCESS_KEY(2, cam.scale_inc(-0.05f), cam.scale_inc(-0.05f), nofn());
-    PROCESS_KEY(8, cam.scale_inc(0.05f), cam.scale_inc(0.05f), nofn());
-
-    PROCESS_KEY(END, glfwSetWindowShouldClose(win, true), nofn(), nofn());
-    PROCESS_KEY(ENTER, update_rndm_field(); clear_all(), nofn(), nofn());
-    PROCESS_KEY(RIGHT_SHIFT, new_optimizer(glm::vec3(0, 0, 0)), nofn(), nofn());
-    PROCESS_KEY(UP, update_all(), update_all(), nofn());
-    PROCESS_KEY(LEFT, reset_all(), nofn(), nofn());
-    PROCESS_KEY(K, draw_field_sw(), draw_field_sw(), nofn());
-    PROCESS_KEY(ESCAPE, ui_mode ^= 1, nofn(), nofn());
-
-    
-    //PROCESS_KEY(ESCAPE,);
     inp = cam.update_camera(acceleration, v_limit) || inp;
     camera_close_surface(cam.free_pos);
 
@@ -160,6 +208,7 @@ int main() {
         glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
         draw_all(inp);
+        add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode),
 
         glDisable(GL_POLYGON_OFFSET_FILL);
         if (inp) {

@@ -67,10 +67,10 @@ SurfaceEBO<grid_sz> sur_ebo;
 
 
 PersistantPlainVBO<grid_sz_sq * 2> rndm_field;
+float* rndm_field_persitant;
 
 // first half contains the rndm_field
 //second half contains the noise
-
 
 
 GLsync draw_done;
@@ -92,7 +92,7 @@ void update_rndm_field() {
     noise.grayscale_noise(rndm_field.data + grid_sz_sq);
 
     //field_debug
-    //memset(rndm_field.data, 0, grid_sz_sq * sizeof(float));
+    memset(rndm_field.data, 0.5, grid_sz_sq * sizeof(float));
     
     /*for (int i = 0; i < grid_sz; i++) {
         for (int j = 0; j < grid_sz; j++) {
@@ -159,6 +159,7 @@ void setup_surface(GLuint program) {
     rndm_field.bind();
     rndm_field.upload_persistant();
     rndm_field.map_full();
+
     update_rndm_field();
 
     glerror(" e8");
@@ -340,6 +341,7 @@ CellPerspective cell_prespective_rndm_field(glm::vec3 pos) {
     return CellPerspective{ pos,rndm_field.data };
 }
 
+
 bool camera_close_surface(glm::vec3& cam_pos) {
 
     glm::vec3 pos = cam_pos;
@@ -365,3 +367,91 @@ bool camera_close_surface(glm::vec3& cam_pos) {
 
 }
 
+bool cursr_on_surface(glm::vec3 cam_pos,glm::vec3 eye,glm::vec3& point_pos) {
+
+    int i = 0;
+    int bound_count = 0;
+
+    int start = 0;
+    int end = 1;
+
+    glm::vec3 lines[2] = { glm::vec3(0) ,glm::vec3(0) };
+
+    while (i < 4 && bound_count <= 2) {
+
+        float  side = (i % 2 == 0) ? -0.5 : 0.5;
+        float intrcpt;
+        int intrcpt_indx, side_indx;
+
+        if (i < 2) {
+            intrcpt_indx = 0;
+            side_indx = 2;
+            intrcpt = (side - cam_pos.z) * (eye.x / eye.z) + cam_pos.x;
+        }
+        else {
+
+            intrcpt_indx = 2;
+            side_indx = 0;
+            intrcpt = cam_pos.z - (side + cam_pos.x) * (eye.z / eye.x);
+        }
+
+        intrcpt = (float)((int)(intrcpt * grid_sz)) / grid_sz;
+        
+        if (bound(intrcpt)) {
+            glm::vec3 point(0);
+            point[intrcpt_indx] = intrcpt;
+
+            if (i >= 2) side *= -1;
+            
+            point[side_indx] = side;
+            lines[bound_count] = point;
+            dbg(side_indx, intrcpt_indx, i);
+            bound_count++;
+        }
+        i++;
+    }
+
+    if (bound_count < 2) return false;
+    //dbg_iter(lines[start], 3);
+    //dbg_iter(lines[end], 3);
+
+    glm::vec3 line_strip = lines[start];
+    glm::vec3 directn = glm::normalize(lines[end] - lines[start]);
+
+    //dbg_iter(line_strip, 3);
+    std::vector<int> x_indx, z_indx;
+
+    while (open_is_at_surface(line_strip)) {
+
+        int x = (line_strip.x + 0.5) * grid_sz;
+        int z = (line_strip.z + 0.5) * grid_sz;
+        x_indx.push_back(x);
+        z_indx.push_back(z);
+
+        //dbg(x, z);
+        rndm_field.data[x + z * grid_sz] = 0.3;
+        //rndm_field.data[z + x * grid_sz] = 0.3;
+        line_strip += (directn / (float)grid_sz);
+    }
+
+    /*for (int i = 0; i < x_indx.size(); i++) {
+        int x = x_indx[i];
+        int z = z_indx[i];
+        rndm_field.data[x + z * grid_sz] = 0;
+    }*/
+
+    return true;
+
+
+}
+
+void add_optim_at_cursr(glm::vec3 cam_pos, glm::vec3 eye,bool ui_mode) {
+    glm::vec3 point_pos;
+
+    if (ui_mode || 
+        !cursr_on_surface(cam_pos, eye, point_pos)) {
+        return;
+    }
+
+
+}

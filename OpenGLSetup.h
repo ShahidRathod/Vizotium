@@ -247,13 +247,20 @@ struct CellPerspective {
 
 
 inline bool bound(float x) { 
-    return -0.5f < x && x < 0.5f; 
+    return -0.5f < x && x < 0.5f;
+}
+
+inline bool open_bound(float x) {
+    return -0.5f <= x && x <= 0.5f;
 }
 
 inline bool is_at_surface(glm::vec3 pos) { 
     return bound(pos.x) && bound(pos.z); 
 }
 
+inline bool open_is_at_surface(glm::vec3 pos) {
+    return open_bound(pos.x) && open_bound(pos.z);
+}
 
 
 

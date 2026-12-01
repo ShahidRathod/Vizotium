@@ -55,6 +55,7 @@ template <typename T> int sgn(T val) {
 extern glm::vec3* surface_offset;
 extern bool ui_mode;
 
+
 struct Camera {
     float yaw = 90.f;
     float pitch = 0.1f;
