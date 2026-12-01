@@ -404,6 +404,17 @@ bool cursr_on_surface(glm::vec3 cam_pos,glm::vec3 eye,glm::vec3& point_pos) {
             if (i >= 2) side *= -1;
             
             point[side_indx] = side;
+
+
+             //y = yp + m1(x - xp) + m2(z-zp) 
+
+            float m1 = eye.y / eye.x;
+            float m2 = eye.y / eye.z;
+
+            point.y =  cam_pos.y
+                + m1 * (point.x - cam_pos.x)
+                + m2 * (point.z - cam_pos.z);
+
             lines[bound_count] = point;
             dbg(side_indx, intrcpt_indx, i);
             bound_count++;
@@ -429,7 +440,7 @@ bool cursr_on_surface(glm::vec3 cam_pos,glm::vec3 eye,glm::vec3& point_pos) {
         z_indx.push_back(z);
 
         //dbg(x, z);
-        rndm_field.data[x + z * grid_sz] = 0.3;
+        rndm_field.data[x + z * grid_sz] = line_strip.y;
         //rndm_field.data[z + x * grid_sz] = 0.3;
         line_strip += (directn / (float)grid_sz);
     }
