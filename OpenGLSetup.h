@@ -196,19 +196,16 @@ struct CellPerspective {
         //dbg_iter(edge_x, 3);
         //dbg_iter(edge_z, 3);
 
-        return glm::cross(edge_z, edge_x);
+        return glm::normalize(glm::cross(edge_z, edge_x));
 
     }
 
     glm::vec3 gradient() {
 
-        glm::vec3 edge_x, edge_z, dx, dz;
+        glm::vec3 edge_x, edge_z;
         get_edges(edge_x, edge_z);
 
-        dz = edge_z * (quad[2] - quad[0]);
-        dx = edge_x * (quad[1] - quad[0]);
-
-        return dx + dz;
+        return glm::vec3(edge_x.y, 0.0f, edge_z.y);
 
     }
 
