@@ -443,31 +443,29 @@ bool cursr_on_surface(glm::vec3 cam_pos, glm::vec3 eye, glm::vec3& point_pos) {
     }
 
     glm::vec3 line_strip = lines[start];
-    glm::vec3 directn = glm::normalize(lines[end] - lines[start]);
+    glm::vec3 directn = 
+        glm::normalize(lines[end] - lines[start]) / (float)grid_sz;
 
     //dbg_iter(line_strip, 3);
-    std::vector<int> x_indx, z_indx;
+   
 
     int v = 0;
+    float factr = 100.f;
     while (open_is_at_surface(line_strip)) {
 
         int x = (line_strip.x + 0.5) * grid_sz;
         int z = (line_strip.z + 0.5) * grid_sz;
-        x_indx.push_back(x);
-        z_indx.push_back(z);
 
-        //dbg(x, z);
-        //rndm_field.data[x + z * grid_sz] = line_strip.y;
-        //rndm_field.data[z + x * grid_sz] = 0.3;
         float& h = rndm_field.data[x + z * grid_sz];
-        
-        if (std::abs(h - line_strip.y) < 0.01) {
+        if (std::abs(h - line_strip.y)<= 1/factr) {
+
             CellPerspective cell = cell_prespective_rndm_field(line_strip);
             point_pos = cell.point_on_quad();
             return true;
+           
         }
 
-        line_strip += (directn / (float)grid_sz);
+        line_strip += directn;
 
         
         //if (v > grid_sz / 2) { break; }

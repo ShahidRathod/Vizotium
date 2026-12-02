@@ -23,6 +23,7 @@ bool camera_close_surface(glm::vec3& );
 void check_all();
 void draw_crosshair();
 void setup_crosshair();
+void remove_all_optim();
 void add_optim_at_cursr(glm::vec3,glm::vec3,bool);
 
 extern GLuint mvpLoc;
@@ -119,10 +120,15 @@ void process_input(GLFWwindow* win, Camera& cam) {
     clear_all(),
         nofn(),
         nofn());
-    PROCESS_KEY(LEFT_SHIFT, 
-        add_optim_at_cursr(camera.free_pos,camera.free_eye,ui_mode), 
+
+    PROCESS_KEY(LEFT_SHIFT,
         add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode),
-        ,
+        add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode), 
+        nofn());
+
+    PROCESS_KEY(RIGHT_SHIFT,
+        remove_all_optim(),
+        nofn(),
         nofn());
     PROCESS_KEY(UP, 
         update_all(), 

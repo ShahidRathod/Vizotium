@@ -110,6 +110,11 @@ struct Optimizer {
 		}*/
 
 	}
+
+	/*~Optimizer() {
+		vbos[state].delete_buffer();
+	}*/
+
 	int len() {
 		return (point_count < prev_pos_len)? point_count : prev_pos_len;
 	}
@@ -167,6 +172,7 @@ struct Optimizer {
 		TrailVbo& src_vbo = vbos[state];
 		TrailVbo& dst_vbo = vbos[!state];
 		dst_vbo = TrailVbo{};
+
 
 		/*for (int i = 0;i < point_count;i++) {
 			glm::vec3 vec = src_vbo.data[i];
@@ -295,6 +301,8 @@ struct Optimizer {
 	bool at_minima() {
 		return len() >= prev_pos_len && avg_speed <= 10e-4 && avg_dis < 0.1;
 	}
+
+	
 };
 
 constexpr int trail_size = 500;
@@ -407,3 +415,10 @@ void check_all() {
 
 constexpr double PI = 3.14159265358979323846;
 
+void remove_all_optim() {
+	for (auto&  i : optimizers) {
+		i.vbos[i.state].delete_buffer();
+	}
+
+	optimizers.clear();
+}

@@ -245,8 +245,12 @@ struct CellPerspective {
     }
 
     glm::vec3 point_on_quad() {
+
         return position -= glm::proj(relative, normal());
     }
+
+   
+
 };
 
 
