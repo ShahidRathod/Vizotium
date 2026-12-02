@@ -57,6 +57,10 @@ std::vector<int> pressed, prev_pressed;
 void nofn() {}
 
 extern bool ui_mode;
+
+extern bool stopped;
+extern bool shot;
+
 void process_input(GLFWwindow* win, Camera& cam) {
 
     acceleration = glm::vec3(
@@ -123,7 +127,8 @@ void process_input(GLFWwindow* win, Camera& cam) {
 
     PROCESS_KEY(LEFT_SHIFT,
         add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode),
-        add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode), 
+        //add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode),
+        nofn(),
         nofn());
 
     PROCESS_KEY(RIGHT_SHIFT,
@@ -147,7 +152,13 @@ void process_input(GLFWwindow* win, Camera& cam) {
         nofn(),
         nofn());
 
+    PROCESS_KEY(BACKSPACE,
+        stopped ^= 1;shot^=stopped,
+        nofn(),
+        nofn()
+    );
 
+    
     inp = cam.update_camera(acceleration, v_limit) || inp;
     camera_close_surface(cam.free_pos);
 

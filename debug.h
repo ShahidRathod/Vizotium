@@ -113,7 +113,7 @@ struct Debugger {
     template <typename T, typename... Args>
     void debug(int n, T arg, Args... args) {
         if (n == 0 && !id.latest_envoked()) {
-            std::cout << YELLOW_CLR << "DEBUG (" << line << ") " << file << "\n" << RESET_CLR;
+            //std::cout << YELLOW_CLR << "DEBUG (" << line << ") " << file << "\n" << RESET_CLR;
         }
 
         std::cout << names[n] << "=" << arg << "  ";
@@ -126,8 +126,8 @@ struct Debugger {
 
 #define dbg_iter_hlpr(x, len, op, member, n)                   \
     do {                                                        \
-        std::cout << YELLOW_CLR << "DEBUG (" << __LINE__        \
-                  << ") " << __FILENAME__ << "\n" << RESET_CLR; \
+        /*std::cout << YELLOW_CLR << "DEBUG (" << __LINE__        \
+                  << ") " << __FILENAME__ << "\n" << RESET_CLR;*/ \
         std::cout << #x #op #member << " = ";                  \
         bool first = true;                                      \
         if ((n) == -1) {                                        \

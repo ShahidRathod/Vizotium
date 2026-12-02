@@ -193,7 +193,7 @@ struct Camera {
         // free_eye = face of front 
         glm::vec3 dirtn[3] = { free_eye, Y_AXIS_VEC3, free_eye_right };
         bool moving = false;
-        std::cout << "\n";
+        //std::cout << "\n";
         for (int i = 0; i < 3; i++) {
             float lo = free_velct[i] > 0.f ? 0.f : -acc_limit;
             float hi = free_velct[i] < 0.f ? 0.f : acc_limit;

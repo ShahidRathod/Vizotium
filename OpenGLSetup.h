@@ -176,6 +176,8 @@ struct CellPerspective {
     glm::vec3 relative;
     int xi, yi;
 
+    CellPerspective() {}
+
     int to_grid(float x, int sz) { return (int)((x + 0.5f) * sz); }
     float cell_pos(int i, int sz) { return (float)i / sz - 0.5f; }
 
@@ -194,7 +196,7 @@ struct CellPerspective {
         //dbg_iter(edge_x, 3);
         //dbg_iter(edge_z, 3);
 
-        return glm::normalize(glm::cross(edge_z, edge_x));
+        return glm::cross(edge_z, edge_x);
 
     }
 
@@ -206,7 +208,7 @@ struct CellPerspective {
         dz = edge_z * (quad[2] - quad[0]);
         dx = edge_x * (quad[1] - quad[0]);
 
-        return glm::normalize(dx + dz);
+        return dx + dz;
 
     }
 
@@ -218,6 +220,7 @@ struct CellPerspective {
         
         //dbg(xi, yi);
       
+
 
         quad[0] = cell_heights[xi + yi * grid_sz];
         quad[1] = cell_heights[xi + 1 + yi * grid_sz];
