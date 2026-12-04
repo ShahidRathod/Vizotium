@@ -22,23 +22,15 @@ template <typename T> struct ZeroSafeArray<0, T>  {
 	ZeroSafeArray() {}
 };
 
-template <GLuint buffer_type>
-struct BindedBuffer {
-	static GLuint id;
-	static void change(GLuint i) {
-		id = i;
-	}
-};
 
-
-template <GLuint buffer_type>
-GLuint BindedBuffer<buffer_type>::id = -1;
 
 template <int Cbuff_N,int Gbuff_N, typename T, GLuint buffer_type>
 struct GlBuffer : ZeroSafeArray<Cbuff_N, T> {
 	GLuint id;
-
+	int obj_id;
 	GLuint map_flags = 0;
+
+	GlBuffer() {}
 
 	constexpr int Gbytesize() { return sizeof(T) * Gbuff_N; }
 
@@ -52,31 +44,23 @@ struct GlBuffer : ZeroSafeArray<Cbuff_N, T> {
 	void map_coherent() { map_flags |= GL_MAP_COHERENT_BIT; }
 	void map_write() { map_flags |= GL_MAP_WRITE_BIT; }
 
-	bool is_binded() {
-		return BindedBuffer<buffer_type>::id == this->id;
-	}
-
 	void bind() {
-		if (!is_binded()) {
-			glBindBuffer(buffer_type, this->id);
-			BindedBuffer<buffer_type>::change(id);
-		}
+		glBindBuffer(buffer_type, this->id);
+
 	}
 
 	virtual void upload(GLuint draw_type, int count = 0) {
-		if (!is_binded()) std::cout << "not binded";
 		int size = ((count == 0) ? Gbuff_N : count) * sizeof(T);
 		glBufferData(buffer_type, size, this->buffer, draw_type);
 	}
 
 	void upload_persistant(int count = 0) {
-		if (!is_binded()) std::cout << "not binded";
 		int size = ((count == 0) ? Gbuff_N : count) * sizeof(T);
 		glBufferStorage(buffer_type, size, this->buffer, map_flags);
 	}
 
 	void map(int start, int end) {
-		if (!is_binded()) std::cout << "not binded";
+
 		void* mapped_ptr = glMapBufferRange(
 			buffer_type,
 			start,

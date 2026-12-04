@@ -61,6 +61,7 @@ extern bool ui_mode;
 extern bool stopped;
 extern bool shot;
 
+bool update_optim = true;
 void process_input(GLFWwindow* win, Camera& cam) {
 
     acceleration = glm::vec3(
@@ -127,8 +128,8 @@ void process_input(GLFWwindow* win, Camera& cam) {
 
     PROCESS_KEY(LEFT_SHIFT,
         add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode),
-        //add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode),
-        nofn(),
+        add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode),
+        //nofn(),
         nofn());
 
     PROCESS_KEY(RIGHT_SHIFT,
@@ -154,6 +155,12 @@ void process_input(GLFWwindow* win, Camera& cam) {
 
     PROCESS_KEY(BACKSPACE,
         stopped ^= 1;shot^=stopped,
+        nofn(),
+        nofn()
+    );
+
+    PROCESS_KEY(RIGHT_ALT,
+        update_all(); shot ^= stopped,
         nofn(),
         nofn()
     );
@@ -185,9 +192,8 @@ int main() {
     GLuint surface_program = surface_setup();
 
     grid_setup();
-    
     optimizer_setup();
-    
+
     setup_crosshair();
 
     int bound = 0;
@@ -212,7 +218,8 @@ int main() {
 
         draw_crosshair();
 
-        update_all();
+        if (update_optim) update_all();
+
         if (draw_field_b) draw_field(inp);
 
 

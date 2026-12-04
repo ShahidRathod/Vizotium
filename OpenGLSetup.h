@@ -205,7 +205,7 @@ struct CellPerspective {
         glm::vec3 edge_x, edge_z;
         get_edges(edge_x, edge_z);
 
-        return glm::vec3(edge_x.y, 0.0f, edge_z.y);
+        return glm::vec3(edge_x.y, 0, edge_z.y);
 
     }
 

@@ -103,9 +103,14 @@ struct Optimizer {
 	float snd_moment = 0;
 	int time_ = 0;
 
+
+	float* currnt_data_ptr() { return (float*)vbos[state].data; }
+
 	Optimizer(glm::vec3 init_pos) {
 
 		//glerror("error before setup");
+
+
 		glGenVertexArrays(1, &vao);
 
 		currnt_cell = cell_prespective_rndm_field(init_pos);
@@ -119,6 +124,7 @@ struct Optimizer {
 
 		state = 0;
 		TrailVbo& first_vbo = vbos[state];
+		first_vbo.bind();
 		vbo_setup(first_vbo);
 		first_vbo.upload_persistant(trail_sz);
 		first_vbo.map_full();
@@ -139,7 +145,7 @@ struct Optimizer {
 	int len() {
 		return (point_count < prev_pos_len) ? point_count : prev_pos_len;
 	}
-	
+
 	void vbo_setup(TrailVbo& vbo) {
 
 		//glerror("e21 ");
@@ -180,7 +186,8 @@ struct Optimizer {
 
 		glEnableVertexAttribArray(e2_layout);
 
-
+		dbg(vbos[state].id);
+		
 		//glerror("e27 ");
 
 	}
@@ -233,8 +240,13 @@ struct Optimizer {
 		dst_vbo.map_full();
 		//glerror("re21 ");
 
-		state = !state;
 		src_vbo.delete_buffer(); // safely delete at last
+		std::cout << "Reallocated\n";
+
+		float* ptr_after_realloc = currnt_data_ptr();
+		dbg(ptr_after_realloc);
+
+		state = !state;
 
 	}
 
@@ -249,17 +261,21 @@ struct Optimizer {
 		dbg_iter(last_render, 3);
 		dbg_iter(trail_pos, 3);
 		*/
-		if (glm::length(unit_update - last_render) <= 0.001 ) {
+
+		if (glm::length(unit_update - last_render) <= 0.001 && 0) {
 			data[point_count - 1] = trail_pos;
 		}
 		else {
-			
 			data[point_count] = trail_pos;
 			point_count++;
 			points_left--;
 			last_render = unit_update;
+
 		}
 
+
+		float* ptr_at_send_position = currnt_data_ptr();
+		//dbg(ptr_at_send_position);
 	}
 
 
@@ -437,17 +453,15 @@ struct Optimizer {
 		glm::vec3 new_pos = trail_pos - mag * update;
 
 		if (is_at_surface(new_pos)) {
+
 			trail_pos = new_pos;
 			CellPerspective new_cell = cell_prespective_rndm_field(trail_pos);
-
-			if (new_cell.xi != currnt_cell.xi || new_cell.yi != currnt_cell.yi) {
-
-				glm::vec3 normal = new_cell.normal();
-				trail_pos -= glm::proj(new_cell.relative, normal);
-
-			}
+			glm::vec3 normal = new_cell.normal();
+			trail_pos -= glm::proj(new_cell.relative, normal);
 
 			if (stopped && !shot) {
+				std::cout << "\n";
+				dbg_iter(new_pos - trail_pos, 3);
 				dbg_iter(trail_pos, 3);
 				dbg_iter(update, 3);
 				dbg_iter(moment, 3);
@@ -501,7 +515,7 @@ void draw_all(bool inp) {
 
 void new_optimizer(glm::vec3 pos) {
 
-	optimizers.push_back(std::move(OptimizerT{ pos }));
+	optimizers.emplace_back(OptimizerT{ pos });
 
 	/*for (int i = 0; i < static_cast<int>(OptimizerType::COUNT); ++i) {
 
@@ -513,10 +527,10 @@ void new_optimizer(glm::vec3 pos) {
 
 }
 
-
 void clear_all() {
+
 	for (auto& op : optimizers) {
-	
+
 		CellPerspective cell = cell_prespective_rndm_field(op.start_pos);
 		op.start_pos.y = cell.quad[0];
 		op.clear_trail();

@@ -243,7 +243,7 @@ struct FFT2D {
 };
 
 #define DECLARE_CONSTEXPR_GRID_SZ \
-constexpr int grid_pow = 8;\
+constexpr int grid_pow = 7;\
 constexpr int grid_sz = 1 << grid_pow;\
 
 DECLARE_CONSTEXPR_GRID_SZ
@@ -317,7 +317,7 @@ struct ComplexNoise {
                 double scaled_dis = dis / (double)(z * z);
 
                 constexpr double spec_radii = 0.00005;
-                double val = std::pow(1 + std::pow(scaled_dis / spec_radii, 1.5), -1);
+                double val = std::pow(1 + std::pow(scaled_dis / spec_radii, 1.3), -1);
                 //double val = (i == j == z - 1) ? 1 : 0.1;
 
                 set_vals(spectral_bias, (float)val,

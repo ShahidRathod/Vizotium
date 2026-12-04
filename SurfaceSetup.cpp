@@ -293,7 +293,7 @@ GLuint grid_mvpLoc;
 GLuint nolinesLoc;
 
 
-int nolines = grid_sz / 3;
+int nolines = grid_sz;
 
 void grid_setup() {
 
@@ -482,6 +482,7 @@ bool cursr_on_surface(glm::vec3 cam_pos, glm::vec3 eye, glm::vec3& point_pos) {
 
 
 }
+
 void new_optimizer(glm::vec3);
 
 void add_optim_at_cursr(glm::vec3 cam_pos, glm::vec3 eye,bool ui_mode) {
