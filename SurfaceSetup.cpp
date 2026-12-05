@@ -293,7 +293,7 @@ GLuint grid_mvpLoc;
 GLuint nolinesLoc;
 
 
-int nolines = grid_sz;
+int nolines = grid_sz / 4;
 
 void grid_setup() {
 

@@ -129,7 +129,7 @@ void process_input(GLFWwindow* win, Camera& cam) {
     PROCESS_KEY(LEFT_SHIFT,
         add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode),
         add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode),
-        //nofn(),
+        nofn(),
         nofn());
 
     PROCESS_KEY(RIGHT_SHIFT,

@@ -86,7 +86,11 @@ struct Optimizer {
 	float avg_acc_m = 0;
 	float avg_dis = 0;
 
-	glm::vec3 last_render = glm::vec3(0.f);
+	glm::vec3 last_render_update = glm::vec3(0.f);
+	glm::vec3 last_render_pos = glm::vec3(2.f); 
+
+	// 2.f is always out of surface so when we inital postion cant be close 
+
 
 	CellPerspective currnt_cell;
 
@@ -102,7 +106,6 @@ struct Optimizer {
 	float velocity = 0;
 	float snd_moment = 0;
 	int time_ = 0;
-
 
 	float* currnt_data_ptr() { return (float*)vbos[state].data; }
 
@@ -120,7 +123,7 @@ struct Optimizer {
 		position = init_pos;
 		trail_pos = init_pos;
 
-		type = OptimizerType::Momentum;
+		type = OptimizerType::Adam;
 
 		state = 0;
 		TrailVbo& first_vbo = vbos[state];
@@ -158,6 +161,7 @@ struct Optimizer {
 		vbo.map_persistant();
 
 		glBindVertexArray(vao);
+
 		//glerror("e26 ");
 
 		glVertexAttribPointer(
@@ -241,7 +245,7 @@ struct Optimizer {
 		//glerror("re21 ");
 
 		src_vbo.delete_buffer(); // safely delete at last
-		std::cout << "Reallocated\n";
+		say(Reallocated);
 
 		float* ptr_after_realloc = currnt_data_ptr();
 		dbg(ptr_after_realloc);
@@ -252,25 +256,34 @@ struct Optimizer {
 
 	void send_position(glm::vec3& unit_update) {
 
-		if (points_left <= 0 && point_count <= 2 * trail_sz) realloc_buffer();
+		if (points_left <= 0) realloc_buffer();
 
 		glm::vec3* data = vbos[state].data;
-		float len = glm::length(unit_update - last_render);
+		float len = glm::length(unit_update - last_render_update);
 		/*dbg(len, point_count, time_);
 		dbg_iter(unit_update, 3);
 		dbg_iter(last_render, 3);
 		dbg_iter(trail_pos, 3);
 		*/
 
-		if (glm::length(unit_update - last_render) <= 0.001 && 0) {
+		float moment_mag = glm::length(moment);
+		float clur = glm::length(unit_update - last_render_update);
+
+		if (clur <= 0.001 || (moment_mag<1 && avg_dis<=0.05)) {
 			data[point_count - 1] = trail_pos;
+			//say(optimised);
 		}
 		else {
 			data[point_count] = trail_pos;
-			point_count++;
-			points_left--;
-			last_render = unit_update;
 
+			if (point_count < 2 * grid_sz - 1) { 
+				// after point_count = trail_sz*sz - 1 we keep 
+				// updating the last element 
+				point_count++;
+				points_left--;
+			}
+			last_render_update = unit_update;
+			say(unoptimised);
 		}
 
 
@@ -343,7 +356,7 @@ struct Optimizer {
 		snd_moment = 0;
 		moment = glm::vec3(0.f);
 		time_ = 0;
-		last_render = glm::vec3(0.f);
+		last_render_update = glm::vec3(0.f);
 
 	}
 
@@ -382,11 +395,9 @@ struct Optimizer {
 				velocity * beta_2 +
 				(1 - beta_2) * dot;
 		}
-
-		if (type == OptimizerType::Momentum) {
-			// v_t = beta * v_{t-1} + g_t
-			moment = beta_1 * moment + gradeint;
-		}
+		
+		moment = beta_1 * moment + gradeint;
+		
 
 		switch (type)
 		{
@@ -446,8 +457,6 @@ struct Optimizer {
 
 	void update() {
 
-		//if (at_minima()) return;
-
 		glm::vec3 update = update_directn();
 		float mag = update_magnitude();
 		glm::vec3 new_pos = trail_pos - mag * update;
@@ -466,6 +475,8 @@ struct Optimizer {
 				dbg_iter(update, 3);
 				dbg_iter(moment, 3);
 				dbg(mag, gradient_accumultn, velocity, time_);
+				float moment_mag = glm::length(moment);
+				dbg(avg_dis, moment_mag);
 			}
 
 			glm::vec3 unit_update = glm::normalize(update);
@@ -477,7 +488,7 @@ struct Optimizer {
 	}
 };
 
-constexpr int trail_size = 500;
+constexpr int trail_size = grid_sz / 2;
 using OptimizerT = Optimizer<trail_size>;
 
 
