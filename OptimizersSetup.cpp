@@ -12,6 +12,8 @@ enum class OptimizerType : int {
 	Plain, Adam, Rms, AdaGrad, Momentum, COUNT
 };
 
+enum class Color :int { Red, Green, blue };
+
 #define STR_H(x) #x
 #define LOG(x) std::cout<<STR_H(x)<<"  "<<x;
 
@@ -23,32 +25,6 @@ Gradient <grid_sz> gradient_obj;
 
 CellPerspective cell_prespective_rndm_field(glm::vec3);
 
-glm::vec3 add_polygn_gradient(float inc ,glm::vec3 pos) {
-	
-	CellPerspective cell = cell_prespective_rndm_field(pos);
-
-	glm::vec3 cell_edge_x, cell_edge_z;
-	cell.get_edges(cell_edge_x, cell_edge_z);
-
-
-	float edge_len_x = glm::dot(cell_edge_x, cell.relative) + inc;
-	float edge_len_z = glm::dot(cell_edge_z, cell.relative) + inc;
-
-	std::cout
-		<< "edge_len_x " << edge_len_x
-		<< "edge_len_z " << edge_len_z;
-
-	glm::vec3 new_pos =
-		cell.origin
-		- cell_edge_x * edge_len_x
-		- cell_edge_z * edge_len_z;
-	
-	return new_pos;
-}
-
-glm::vec3 place_on_surface(glm::vec3 pos) {
-	return add_polygn_gradient(0, pos);
-}
 
 constexpr int prev_pos_len = 20;
 constexpr float min_gradeint = 0.05;
@@ -98,18 +74,20 @@ struct Optimizer {
 	// for knowing at_minima 
 
 	glm::vec3 moment = glm::vec3(0.f);
+
 	float eta = 0.001f;
 	float epsilon = 1e-8f;
-	float beta_1 = 0.9f;   
+	float beta_1 = 0.9f;
+
 	float beta_2 = 0.999f; 
-	float gradient_accumultn = 0;
-	float velocity = 0;
+	glm::vec3 G = glm::vec3(0.f);
+	glm::vec3 velocity = glm::vec3(0.f);
 	float snd_moment = 0;
 	int time_ = 0;
 
 	float* currnt_data_ptr() { return (float*)vbos[state].data; }
 
-	Optimizer(glm::vec3 init_pos) {
+	Optimizer(glm::vec3 init_pos,OptimizerType t) {
 
 		//glerror("error before setup");
 
@@ -122,8 +100,8 @@ struct Optimizer {
 
 		position = init_pos;
 		trail_pos = init_pos;
-
-		type = OptimizerType::Adam;
+		//test_type
+		type = t;
 
 		state = 0;
 		TrailVbo& first_vbo = vbos[state];
@@ -139,6 +117,7 @@ struct Optimizer {
 			send_position();
 		}*/
 
+		if (type == OptimizerType::AdaGrad) eta = 0.01;
 	}
 
 	/*~Optimizer() {
@@ -195,8 +174,6 @@ struct Optimizer {
 		//glerror("e27 ");
 
 	}
-
-
 
 	void realloc_buffer() {
 
@@ -259,7 +236,7 @@ struct Optimizer {
 		if (points_left <= 0) realloc_buffer();
 
 		glm::vec3* data = vbos[state].data;
-		float len = glm::length(unit_update - last_render_update);
+	
 		/*dbg(len, point_count, time_);
 		dbg_iter(unit_update, 3);
 		dbg_iter(last_render, 3);
@@ -269,14 +246,15 @@ struct Optimizer {
 		float moment_mag = glm::length(moment);
 		float clur = glm::length(unit_update - last_render_update);
 
-		if (clur <= 0.001 || (moment_mag<1 && avg_dis<=0.05)) {
+		if (point_count> 10 && 
+			(clur <= 0.05 || (moment_mag<1 && avg_dis<=0.01))) {
 			data[point_count - 1] = trail_pos;
 			//say(optimised);
 		}
 		else {
 			data[point_count] = trail_pos;
 
-			if (point_count < 2 * grid_sz - 1) { 
+			if (point_count < 5 * grid_sz - 1) { 
 				// after point_count = trail_sz*sz - 1 we keep 
 				// updating the last element 
 				point_count++;
@@ -351,8 +329,8 @@ struct Optimizer {
 		for (int i = 0; i < prev_pos_len; i++) prev_accelartn[i] = glm::vec3(0);
 		points_left += point_count;
 		point_count = 0;
-		gradient_accumultn = 0;
-		velocity = 0;
+		G = glm::vec3(0.f);
+		velocity = glm::vec3(0.f);
 		snd_moment = 0;
 		moment = glm::vec3(0.f);
 		time_ = 0;
@@ -366,129 +344,129 @@ struct Optimizer {
 
 	glm::vec3 update_directn() {
 		
-
+		time_++;
 		currnt_cell = cell_prespective_rndm_field(trail_pos);
 		glm::vec3 gradeint = currnt_cell.gradient();
-		//dbg_iter(gradeint, 3);
+
+		if (stopped && !shot) dbg_iter(gradeint, 3);
 
 		float dot = glm::dot(gradeint, gradeint);
 
-		if (type == OptimizerType::AdaGrad ||
-			type == OptimizerType::Rms ||
-			type == OptimizerType::Adam) {
+
+
+		if (type == OptimizerType::AdaGrad) {
 			
-			gradient_accumultn += dot;
+			for (int i = 0; i < 3; i++) {
+				G[i] += gradeint[i] * gradeint[i];
+			}
 
 		}
 
-		float beta = (type == OptimizerType::Adam) ? beta_1 : 0.9f;
-		if (type == OptimizerType::Rms ) {
+		if (stopped && !shot) dbg_iter(G, 3);
+		if (type == OptimizerType::Rms ||
+			type ==OptimizerType::Adam) {
 
-			velocity =
-				velocity * beta +
-				(1 - beta) * dot;
+			for (int i = 0; i < 3; i++) {
+				velocity[i] =
+					velocity[i] * beta_1 +
+					(1 - beta_1) * gradeint[i] * gradeint[i];
+			}
+			
 		}
 
 		if (type == OptimizerType::Adam) {
-			moment = beta * moment + (1 - beta) * gradeint;
-			velocity =
-				velocity * beta_2 +
-				(1 - beta_2) * dot;
+			moment = beta_1 * moment + (1 - beta_1) * gradeint;
+
 		}
-		
-		moment = beta_1 * moment + gradeint;
-		
+		else {
+			moment = beta_1 * moment + gradeint;
+		}
+
+		glm::vec3 update;
 
 		switch (type)
 		{
 
 		case OptimizerType::Plain:
+			update = eta * gradeint;
+			break;
+
 		case OptimizerType::AdaGrad:
+		
+			for (int i = 0; i < 3; i++) {
+				update[i] =
+					eta * gradeint[i] / (sqrt(G[i]) + epsilon);
+			}
+			break;
+
 		case OptimizerType::Rms:
-			return gradeint;
+			for (int i = 0; i < 3; i++) {
+				update[i] =
+					eta * gradeint[i] / (sqrt(velocity[i]) + epsilon);
+			}
+			break;
 		case OptimizerType::Adam:
+			for (int i = 0; i < 3; i++) {
+
+				float m  = moment[i]/(1 - pow(beta_1, time_));
+				float v = velocity[i] / (1 - pow(beta_2, time_));
+				
+				update[i] = eta * (m) / (sqrt(v + epsilon));
+
+			}
+			break;
+
 		case OptimizerType::Momentum:
-			return moment;
+			update = eta * moment;
 		default:
 			break;
 		}
-	}
 
 
-	float update_magnitude() {
-		time_++;
-		switch (type) {
-
-		case OptimizerType::Plain:
-		case OptimizerType::Momentum:
-			return eta;
-
-		case OptimizerType::AdaGrad:
-
-			return eta /
-				(sqrtf(gradient_accumultn) + epsilon);
-
-		case OptimizerType::Rms:
-
-			return eta /
-				(sqrtf(velocity) + epsilon);
-
-		case OptimizerType::Adam: {
-			float v_correction =
-				1.0f - powf(beta_2, (float)time_);
-			float m_correction =
-				1.0f - powf(beta_1, (float)time_);
-
-			float v_hat = velocity / v_correction;
-			float mag = eta / (sqrtf(v_hat) + epsilon);
-
-			
-			return mag / m_correction;
-		}
-
-		default:
-			return eta;
-
-		}
-
-
+		return update;
 	}
 
 
 	void update() {
 
 		glm::vec3 update = update_directn();
-		float mag = update_magnitude();
-		glm::vec3 new_pos = trail_pos - mag * update;
+
+		glm::vec3 new_pos = trail_pos - update;
+
+
+		if (stopped && !shot) {
+
+			dbg_iter(new_pos - trail_pos, 3);
+			dbg_iter(trail_pos, 3);
+			dbg_iter(update, 3);
+			dbg_iter(moment, 3);
+			dbg_iter(velocity, 3);
+			float moment_mag = glm::length(moment);
+			dbg(avg_dis, moment_mag);
+			std::cout << "\n";
+		}
+
+
 
 		if (is_at_surface(new_pos)) {
-
+			glm::vec3 old_pos = trail_pos;
 			trail_pos = new_pos;
 			CellPerspective new_cell = cell_prespective_rndm_field(trail_pos);
 			glm::vec3 normal = new_cell.normal();
 			trail_pos -= glm::proj(new_cell.relative, normal);
 
-			if (stopped && !shot) {
-				std::cout << "\n";
-				dbg_iter(new_pos - trail_pos, 3);
-				dbg_iter(trail_pos, 3);
-				dbg_iter(update, 3);
-				dbg_iter(moment, 3);
-				dbg(mag, gradient_accumultn, velocity, time_);
-				float moment_mag = glm::length(moment);
-				dbg(avg_dis, moment_mag);
-			}
+			glm::vec3 unit_gradient = glm::normalize(update);
+			glm::vec3 unit_update = glm::normalize(old_pos - trail_pos);
 
-			glm::vec3 unit_update = glm::normalize(update);
 			send_position(unit_update);
-			update_avg_update(unit_update);
+			update_avg_update(unit_gradient);
 
 		}
 
 	}
 };
 
-constexpr int trail_size = grid_sz / 2;
+constexpr int trail_size = 2*grid_sz;
 using OptimizerT = Optimizer<trail_size>;
 
 
@@ -526,7 +504,15 @@ void draw_all(bool inp) {
 
 void new_optimizer(glm::vec3 pos) {
 
-	optimizers.emplace_back(OptimizerT{ pos });
+	optimizers.emplace_back(OptimizerT{ pos ,OptimizerType::Momentum });
+	optimizers.emplace_back(OptimizerT{ pos ,OptimizerType::Rms });
+	optimizers.emplace_back(OptimizerT{ pos ,OptimizerType::Plain });
+	optimizers.emplace_back(OptimizerT{ pos ,OptimizerType::Adam });
+	optimizers.emplace_back(OptimizerT{ pos ,OptimizerType::AdaGrad });
+
+	//optimizers.emplace_back(OptimizerT{ pos });
+
+	//optimizers[sz - 1].type = OptimizerType::AdaGrad;
 
 	/*for (int i = 0; i < static_cast<int>(OptimizerType::COUNT); ++i) {
 
