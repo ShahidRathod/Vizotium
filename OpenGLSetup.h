@@ -128,16 +128,9 @@ inline GLFWwindow* make_window() {
     glfwSetCursorPosCallback(window, mouse_callback);
     glEnable(GL_MULTISAMPLE);
     glEnable(GL_DEPTH_TEST);
-
-    //glEnable(GL_DEBUG_OUTPUT);
-    //glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
-
-    /*glDebugMessageCallback([](GLenum source, GLenum type, GLuint id, GLenum severity,
-        GLsizei length, const GLchar* message, const void* userParam) {
-            fprintf(stderr, "\n\nGL CALLBACK: %s type = 0x%x\n severity = 0x%x\n message = %s\n",
-                (type == GL_DEBUG_TYPE_ERROR ? "** GL ERROR **" : ""), type, severity, message);
-        }, nullptr);
-        */
+    
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     glViewport(0, 0, 1280, 720);
 
@@ -269,6 +262,4 @@ inline bool is_at_surface(glm::vec3 pos) {
 inline bool open_is_at_surface(glm::vec3 pos) {
     return open_bound(pos.x) && open_bound(pos.z);
 }
-
-
 

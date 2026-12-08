@@ -74,7 +74,7 @@ void main()
 {
     FragColor = vec4(clr, opacity);
 }
-</color>
+< / color>
 < / fragment>
 
 
@@ -208,7 +208,7 @@ vec3 line_point(int v_id, int ins_id) {
 float line_thickness = 0.002;
 
 <perpen_point>
-vec4 perpen_point(vec4 pos,vec4 p1_mvp, vec4 p2_mvp) {
+vec4 perpen_point(vec4 pos, vec4 p1_mvp, vec4 p2_mvp) {
 
     vec4 s_p1_mvp = p1_mvp / p1_mvp.w;
     vec4 s_p2_mvp = p2_mvp / p2_mvp.w;
@@ -234,13 +234,13 @@ void main() {
     bool is_even = v_id % 2 == 0;
     < / is_even>
 
-    int p1_index = index(v_id, ins_id);
+        int p1_index = index(v_id, ins_id);
     vec3 p1 = line_point(v_id, ins_id);
     //p1.yz = p1.zy;
 
     vec4 p1_mvp = MVP * vec4(p1, 1.0);
     vec3 p2 = line_point(v_id + 2, ins_id);
-    
+
     if (is_even) {
         gl_Position = p1_mvp;
     }
@@ -293,13 +293,13 @@ void main() {
 
 
     <$is_even>;
-    
+
     vec4 p1_mvp = MVP * vec4(ep1, 1.0);
     vec4 p2_mvp = MVP * vec4(ep2, 1.0);
 
     vec4 pos;
 
-    if (v_id<2) {
+    if (v_id < 2) {
         pos = p1_mvp;
     }
     else {
@@ -338,7 +338,7 @@ uniform vec2 position;
 uniform vec2 mapscale;
 
 const vec2 points[] = vec2[](
-    
+
     vec2(-0.02, -0.002),
     vec2(0.02, -0.002),
     vec2(0.02, 0.002),
@@ -363,19 +363,20 @@ void main()
 {
     vec2 ndc = points[gl_VertexID] * mapscale * 1.5;
     gl_Position = vec4(ndc + position, -1.0, 1.0);
-    
+
     clr = vec3(1, 1, 1);
 }
 
-</vertex>
+< / vertex>
 
 <fragment>
 <$heightmap:fragment>
-</fragment>
+< / fragment>
 
-</crosshair>
+< / crosshair>
 
 <debug>
+
 <vertex>
 #version 440 core
 
@@ -397,10 +398,101 @@ void main() {
 
 }
 
-</vertex>
+< / vertex>
 
 <fragment>
 <$heightmap:fragment>
 < / fragment>
 
 < / debug>
+
+
+<text>
+
+<vertex>
+
+#version 440 core
+layout(location = 0) in vec4 vertex; // <vec2 pos, vec2 tex>
+out vec2 TexCoords;
+uniform mat4 projection;
+
+void main()
+{
+    gl_Position = projection* vec4(vertex.xy, 0.0, 1.0);
+    TexCoords = vertex.zw;
+}
+
+</vertex>
+
+
+
+<fragment>
+
+#version 440 core
+in vec2 TexCoords;
+out vec4 color;
+
+uniform sampler2D text;
+uniform vec3 textColor;
+
+void main() {
+
+    vec4 sampled = vec4(1.0, 1.0, 1.0, texture(text, TexCoords).r);
+    color = vec4(textColor, 1.0) * sampled;
+}
+
+</fragment>
+
+</text>
+
+<widget>
+
+<vertex>
+#version 440 core
+
+layout(location = 0) in vec2 pos;
+layout(location = 1) in vec2 edge;
+layout(location = 2) in vec4 color;
+
+uniform mat4 projection;
+
+out vec4 vcolor;
+
+void main()
+{
+    int vertex_id = gl_VertexID % 6;
+
+    const vec2 corners[6] = vec2[](
+        vec2(0, 0),
+        vec2(1, 0),
+        vec2(0, 1),
+        vec2(0, 1),
+        vec2(1, 0),
+        vec2(1, 1)
+        );
+
+    vec2 p = pos + edge * corners[vertex_id];
+
+    gl_Position = projection * vec4(p, 0.0, 1.0);
+
+    gl_Position.z = -gl_Position.w;
+
+    vcolor = color;
+}
+< / vertex>
+
+
+<fragment>
+
+#version 440 core
+in vec4 vcolor;
+out vec4 FragColor;
+
+void main() {
+
+    FragColor = vcolor;
+}
+
+</fragment>
+
+< / widget>

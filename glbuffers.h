@@ -52,6 +52,7 @@ struct GlBuffer : ZeroSafeArray<Cbuff_N, T> {
 	virtual void upload(GLuint draw_type, int count = 0) {
 		int size = ((count == 0) ? Gbuff_N : count) * sizeof(T);
 		glBufferData(buffer_type, size, this->buffer, draw_type);
+
 	}
 
 	void upload_persistant(int count = 0) {
@@ -67,6 +68,7 @@ struct GlBuffer : ZeroSafeArray<Cbuff_N, T> {
 			end,
 			map_flags
 		);
+
 		this->data = (T*)(mapped_ptr);
 		dbg(mapped_ptr);
 	}

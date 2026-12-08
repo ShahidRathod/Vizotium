@@ -181,5 +181,11 @@ There is a lot of the scaffolding in the rotation axis the coords.yz = cooods.zy
 
 next : 
 
-persistently mapped MVP for bitmaps and surface too 
+persistently mapped MVP for bitmaps and surface . now the surface and bitmap shares the same shader program 
 
+
+[8/12/2026]
+
+how does the location knows where to go exacty in shader: you bind a vao then call the vertex attribute on the vbo and 
+
+you cant call give the vertex attributes before binding the vao 

@@ -99,6 +99,8 @@ struct MemPool {
         }
         int len_temp = len;
         len++;
+
+        //dbg(len_temp);
         return mem + len_temp;
     }
 };
@@ -154,9 +156,11 @@ struct TagPos {
     int end;
 };
 
+constexpr int hash_pool_size = 200;
+
 struct Tag {
     static int counter;
-    static MemPool<HashNode, 100> hash_pool;
+    static MemPool<HashNode, hash_pool_size> hash_pool;
 
     char buffer[n_sz] = { ' ' };
     char tag_name[n_sz] = "new_tag";
@@ -215,7 +219,7 @@ struct Tag {
 };
 
 inline int Tag::counter = 0;
-inline MemPool<HashNode, 100> Tag::hash_pool;
+inline MemPool<HashNode, hash_pool_size> Tag::hash_pool;
 
 template <int sz, int max_copy_depth>
 struct TagTree {

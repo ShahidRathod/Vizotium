@@ -63,7 +63,7 @@ struct Optimizer {
 	float avg_dis = 0;
 
 	glm::vec3 last_render_update = glm::vec3(0.f);
-	glm::vec3 last_render_pos = glm::vec3(2.f); 
+	glm::vec3 last_render_pos = glm::vec3(2.f);
 
 	// 2.f is always out of surface so when we inital postion cant be close 
 
@@ -79,7 +79,7 @@ struct Optimizer {
 	float epsilon = 1e-8f;
 	float beta_1 = 0.9f;
 
-	float beta_2 = 0.999f; 
+	float beta_2 = 0.999f;
 	glm::vec3 G = glm::vec3(0.f);
 	glm::vec3 velocity = glm::vec3(0.f);
 	float snd_moment = 0;
@@ -87,7 +87,7 @@ struct Optimizer {
 
 	float* currnt_data_ptr() { return (float*)vbos[state].data; }
 
-	Optimizer(glm::vec3 init_pos,OptimizerType t) {
+	Optimizer(glm::vec3 init_pos, OptimizerType t) {
 
 		//glerror("error before setup");
 
@@ -158,7 +158,7 @@ struct Optimizer {
 
 		glEnableVertexAttribArray(e1_layout);
 
-		glVertexAttribPointer (
+		glVertexAttribPointer(
 			e2_layout,
 			3,
 			GL_FLOAT,
@@ -170,7 +170,7 @@ struct Optimizer {
 		glEnableVertexAttribArray(e2_layout);
 
 		dbg(vbos[state].id);
-		
+
 		//glerror("e27 ");
 
 	}
@@ -236,7 +236,7 @@ struct Optimizer {
 		if (points_left <= 0) realloc_buffer();
 
 		glm::vec3* data = vbos[state].data;
-	
+
 		/*dbg(len, point_count, time_);
 		dbg_iter(unit_update, 3);
 		dbg_iter(last_render, 3);
@@ -246,15 +246,15 @@ struct Optimizer {
 		float moment_mag = glm::length(moment);
 		float clur = glm::length(unit_update - last_render_update);
 
-		if (point_count> 10 && 
-			(clur <= 0.05 || (moment_mag<1 && avg_dis<=0.01))) {
+		if (point_count > 10 &&
+			(clur <= 0.05 || (moment_mag < 1 && avg_dis <= 0.01))) {
 			data[point_count - 1] = trail_pos;
 			//say(optimised);
 		}
 		else {
 			data[point_count] = trail_pos;
 
-			if (point_count < 5 * grid_sz - 1) { 
+			if (point_count < 5 * grid_sz - 1) {
 				// after point_count = trail_sz*sz - 1 we keep 
 				// updating the last element 
 				point_count++;
@@ -296,7 +296,7 @@ struct Optimizer {
 
 
 	}
-	
+
 
 	void draw() {
 
@@ -343,7 +343,7 @@ struct Optimizer {
 	}
 
 	glm::vec3 update_directn() {
-		
+
 		time_++;
 		currnt_cell = cell_prespective_rndm_field(trail_pos);
 		glm::vec3 gradeint = currnt_cell.gradient();
@@ -355,7 +355,7 @@ struct Optimizer {
 
 
 		if (type == OptimizerType::AdaGrad) {
-			
+
 			for (int i = 0; i < 3; i++) {
 				G[i] += gradeint[i] * gradeint[i];
 			}
@@ -364,14 +364,14 @@ struct Optimizer {
 
 		if (stopped && !shot) dbg_iter(G, 3);
 		if (type == OptimizerType::Rms ||
-			type ==OptimizerType::Adam) {
+			type == OptimizerType::Adam) {
 
 			for (int i = 0; i < 3; i++) {
 				velocity[i] =
 					velocity[i] * beta_1 +
 					(1 - beta_1) * gradeint[i] * gradeint[i];
 			}
-			
+
 		}
 
 		if (type == OptimizerType::Adam) {
@@ -392,7 +392,7 @@ struct Optimizer {
 			break;
 
 		case OptimizerType::AdaGrad:
-		
+
 			for (int i = 0; i < 3; i++) {
 				update[i] =
 					eta * gradeint[i] / (sqrt(G[i]) + epsilon);
@@ -408,9 +408,9 @@ struct Optimizer {
 		case OptimizerType::Adam:
 			for (int i = 0; i < 3; i++) {
 
-				float m  = moment[i]/(1 - pow(beta_1, time_));
+				float m = moment[i] / (1 - pow(beta_1, time_));
 				float v = velocity[i] / (1 - pow(beta_2, time_));
-				
+
 				update[i] = eta * (m) / (sqrt(v + epsilon));
 
 			}
@@ -466,7 +466,7 @@ struct Optimizer {
 	}
 };
 
-constexpr int trail_size = 2*grid_sz;
+constexpr int trail_size = 2 * grid_sz;
 using OptimizerT = Optimizer<trail_size>;
 
 
@@ -478,7 +478,7 @@ GLuint trial_mvpLoc;
 std::vector<OptimizerT> optimizers;
 
 void optimizer_setup() {
-	
+
 
 	trial_program = glCreateProgram();
 
@@ -489,7 +489,7 @@ void optimizer_setup() {
 
 	trial_mvpLoc = glGetUniformLocation(trial_program, "MVP");
 	glUseProgram(trial_program);
-	
+
 }
 
 
@@ -504,11 +504,11 @@ void draw_all(bool inp) {
 
 void new_optimizer(glm::vec3 pos) {
 
-	optimizers.emplace_back(OptimizerT{ pos ,OptimizerType::Momentum });
-	optimizers.emplace_back(OptimizerT{ pos ,OptimizerType::Rms });
+	//optimizers.emplace_back(OptimizerT{ pos ,OptimizerType::Momentum });
+	//optimizers.emplace_back(OptimizerT{ pos ,OptimizerType::Rms });
 	optimizers.emplace_back(OptimizerT{ pos ,OptimizerType::Plain });
-	optimizers.emplace_back(OptimizerT{ pos ,OptimizerType::Adam });
-	optimizers.emplace_back(OptimizerT{ pos ,OptimizerType::AdaGrad });
+	//optimizers.emplace_back(OptimizerT{ pos ,OptimizerType::Adam });
+	//optimizers.emplace_back(OptimizerT{ pos ,OptimizerType::AdaGrad });
 
 	//optimizers.emplace_back(OptimizerT{ pos });
 
@@ -574,7 +574,7 @@ void check_all() {
 constexpr double PI = 3.14159265358979323846;
 
 void remove_all_optim() {
-	for (auto&  i : optimizers) {
+	for (auto& i : optimizers) {
 		i.vbos[i.state].delete_buffer();
 	}
 

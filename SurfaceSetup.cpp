@@ -95,14 +95,14 @@ void update_rndm_field() {
 
     //field_debug
     //memset(rndm_field.data, 0.5, grid_sz_sq * sizeof(float));
-    
+
     /*for (int i = 0; i < grid_sz; i++) {
         for (int j = 0; j < grid_sz; j++) {
             float l = (float)(i) / (grid_sz);
             rndm_field.data[i * grid_sz + j] = l;
         }
     }*/
-    
+
     GLenum type = glClientWaitSync(draw_done, 0, (int)1e4);
 
     switch (type)
@@ -131,7 +131,7 @@ void setup_surface(GLuint program) {
     mvpLoc = glGetUniformLocation(program, "MVP");
     mapscaleLoc = glGetUniformLocation(program, "mapscale");
     glerror(" e2");
-    
+
     GLuint& vao = vaos[0];
     GLuint& mapscalevao = vaos[1];
     GLuint& mapoffsetvao = vaos[2];
@@ -154,7 +154,7 @@ void setup_surface(GLuint program) {
     rndm_field.map_coherent();
     rndm_field.map_write();
 
-   
+
 
     glerror(" e5");
 
@@ -327,11 +327,11 @@ void draw_grid(bool inp) {
     if (inp) {
         update_MVP_n_send(grid_mvpLoc);
     }
-    
+
     glDrawArraysInstanced(
         GL_TRIANGLE_STRIP,
         0,
-        2 * (grid_sz-1),
+        2 * (grid_sz - 1),
         2 * nolines);
 
 }
@@ -437,17 +437,17 @@ bool cursr_on_surface(glm::vec3 cam_pos, glm::vec3 eye, glm::vec3& point_pos) {
     if (bound_count < 2) return false;
     //dbg_iter(lines[start], 3);
     //dbg_iter(lines[end], 3);
-    if (glm::length(lines[start] - cam_pos) > 
+    if (glm::length(lines[start] - cam_pos) >
         glm::length(lines[end] - cam_pos)) {
         std::swap(lines[start], lines[end]);
     }
 
     glm::vec3 line_strip = lines[start];
-    glm::vec3 directn = 
+    glm::vec3 directn =
         glm::normalize(lines[end] - lines[start]) / (float)grid_sz;
 
     //dbg_iter(line_strip, 3);
-   
+
 
     int v = 0;
     float factr = 100.f;
@@ -457,17 +457,17 @@ bool cursr_on_surface(glm::vec3 cam_pos, glm::vec3 eye, glm::vec3& point_pos) {
         int z = (line_strip.z + 0.5) * grid_sz;
 
         float& h = rndm_field.data[x + z * grid_sz];
-        if (std::abs(h - line_strip.y)<= 1/factr) {
+        if (std::abs(h - line_strip.y) <= 1 / factr) {
 
             CellPerspective cell = cell_prespective_rndm_field(line_strip);
             point_pos = cell.point_on_quad();
             return true;
-           
+
         }
 
         line_strip += directn;
 
-        
+
         //if (v > grid_sz / 2) { break; }
         v++;
     }
@@ -485,7 +485,7 @@ bool cursr_on_surface(glm::vec3 cam_pos, glm::vec3 eye, glm::vec3& point_pos) {
 
 void new_optimizer(glm::vec3);
 
-void add_optim_at_cursr(glm::vec3 cam_pos, glm::vec3 eye,bool ui_mode) {
+void add_optim_at_cursr(glm::vec3 cam_pos, glm::vec3 eye, bool ui_mode) {
     glm::vec3 point_pos;
 
     if (!ui_mode &&
