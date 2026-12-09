@@ -27,8 +27,6 @@ GLuint widget_vao;
 GLuint widget_program;
 GLuint WprojectionLoc;
 
-extern glm::mat4 projec;
-
 
 void setup_widgets() {
 
@@ -94,7 +92,7 @@ void draw_widgets() {
     glUseProgram(widget_program);
     glBindVertexArray(widget_vao);
 
-    projec = glm::ortho(0.0f, winwidth, 0.0f, winheight);
+    projec = glm::ortho(0.0f, winwidth, 0.0f, winheight); // projec in header;
 
     glUniformMatrix4fv(
         WprojectionLoc,
@@ -140,19 +138,19 @@ struct Rectangle {
 template <typename T>
 struct InteractFn {
 
-    using FnT = void(*)(T*);
+    using FnT = void(*)(T&);
 
     FnT func = nullptr;
 
-    void call(T* widget) {
+    void call(T& widget) {
         if (func) func(widget);
     }
 
-    InteractFn() = default;
+    InteractFn() {}
 
     InteractFn(FnT fn)
-        : func(fn)
-    {
+        : func(fn) {
+
     }
 };
 
@@ -163,8 +161,9 @@ struct Interactive : Rectangle {
     using InteractFnT = InteractFn<T>;
 
     InteractFnT cursr_on, click;
-    bool prev_clk = false;
+
     bool prev_cursr_on = false;
+    bool cursr_on_now = false;
 
     Interactive(
         RectangleBuffer recb,
@@ -183,7 +182,7 @@ struct Button : Interactive<Button> {
 
     using InteractFnT = InteractFn<Button>;
     std::string text;
-    
+
     Button(
         RectangleBuffer recb,
         std::string text,
@@ -202,23 +201,23 @@ struct ProcessArray {
 
     std::vector<T> arr;
    
-    void process_click(glm::vec2 mouse_pos,bool clk) {
+    void process_click(glm::vec2 mouse_pos, bool click, bool mouse_on) {
 
         for (auto& i : arr) {
 
-            if (!bound(i.Pos(), mouse_pos, i.Edges())) {
+            say(checking button);
+            
+            dbg_iter(mouse_pos, 2);
+            dbg_iter(i.Pos(), 2);
+            dbg_iter(i.Edges(), 2);
 
-                i.prev_clk = false;
-                continue;
-            }
+            bool on_button = bound(i.Pos(), mouse_pos, i.Pos() + i.Edges());
+            dbg(on_button);
 
-            i.cursr_on.call(&i);
-            if (!i.prev_clk && clk)
-                i.click.call(&i);
-
-            say(on button);
-
-            i.prev_clk = clk;
+            i.cursr_on_now = on_button;
+            i.cursr_on.call(i);
+            if (on_button && click) i.click.call(i);
+            i.prev_cursr_on = on_button;
         }
 
     }
@@ -236,9 +235,27 @@ constexpr glm::vec4 button_clr_on = glm::vec4(0.6f, 0.6f, 1.f, 0.8f);
 ProcessArray<Button> buttons;
 
 extern glm::vec2 crosshair_pos;
-void process_buttons(bool clk) {
 
-    buttons.process_click(crosshair_pos, clk);
+void process_buttons(bool click, bool mouse_on) {
+
+    glm::vec2 screen_pos(
+        (crosshair_pos.x + 1) * .5 * winwidth,
+        (crosshair_pos.y + 1) * .5 * winheight);
+
+    buttons.process_click(screen_pos, click, mouse_on);
+
+}
+
+void on_button(Button& btn) {
+
+    if (!btn.prev_cursr_on && btn.cursr_on_now) {
+        btn.Color() = button_clr_on;
+    }
+   
+    if (btn.prev_cursr_on && !btn.cursr_on_now) {
+        btn.Color() = button_clr;
+    }
+
 }
 
 void UI_setup() {
@@ -256,7 +273,7 @@ void UI_setup() {
             { 200.f, 60.f },
             button_clr
         },
-        "Click me"
+        "Click me",on_button
         });
 
 }

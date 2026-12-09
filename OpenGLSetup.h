@@ -55,9 +55,12 @@ extern glm::vec2 mapscale;
 inline constexpr float map_scale = 0.75f; // 25% smaller than the previous map size
 void update_map_offsets();
 extern const int  grid_sz;
+
 extern bool win_resized ;
 extern bool inp;
+extern bool cam_moving;
 extern glm::vec2 ch_mapscale;
+extern glm::mat4 projec;
 
 inline void framebuffer_size_callback(GLFWwindow*, int width, int height) {
     glViewport(0, 0, width, height);
@@ -83,6 +86,8 @@ inline void mouse_callback(GLFWwindow*, double x, double y) {
 
     camera.calibrate_eye(x, y);
     update_crosshair_pos(x, y);
+
+    if (!ui_mode) cam_moving = true;
 
     inp = true;
 }
@@ -137,19 +142,35 @@ inline GLFWwindow* make_window() {
     return window;
 }
 
-#define PROCESS_KEY(key, fn1, fn2, fn3)                         \
+
+template <typename Fn1, typename Fn2, typename Fn3>
+inline void process_state(bool curr, bool prev, Fn1 fn1, Fn2 fn2, Fn3 fn3) {
+    if (curr && !prev) { fn1(); }
+    else if (curr && prev) { fn2(); }
+    else if (!curr && prev) { fn3(); }
+}
+
+// Handles both keyboard keys (GLFW_KEY_*) and mouse buttons
+// (GLFW_MOUSE_BUTTON_*). Mouse buttons occupy 0..7, keys start at 32.
+inline bool input_down(GLFWwindow* win, int input) {
+    if (input >= GLFW_KEY_SPACE && input <= GLFW_KEY_LAST)
+        return glfwGetKey(win, input) == GLFW_PRESS;
+    return glfwGetMouseButton(win, input) == GLFW_PRESS;
+}
+
+#define PROCESS(input, fn1, fn2, fn3)                           \
     do {                                                        \
-        curr = glfwGetKey(win, GLFW_KEY_##key) == GLFW_PRESS; \
+        constexpr int input_code = GLFW_##input;                \
+        bool curr = input_down(win, input_code);                \
         bool prev = false;                                      \
         for (auto& k : prev_pressed) {                          \
-            if (k == GLFW_KEY_##key) {                          \
+            if (k == input_code) {                              \
                 prev = true;                                    \
                 break;                                          \
             }                                                   \
         }                                                       \
-        if (curr && !prev) { fn1; }                             \
-        else if (curr && prev) { fn2; }                         \
-        else if (!curr && prev) { fn3; }                        \
+        process_state(curr, prev,                               \
+            [&] { fn1; }, [&] { fn2; }, [&] { fn3; });          \
         if (curr) inp = true;                                   \
     } while (0)
 
@@ -265,9 +286,9 @@ inline bool is_at_surface(glm::vec3 pos) {
 
 template<glm::length_t L, typename T, glm::qualifier Q>
 inline bool bound(
-    glm::vec<L, T, Q>& s,
-    glm::vec<L, T, Q>& v,
-    glm::vec<L, T, Q>& e
+    glm::vec<L, T, Q> s,
+    glm::vec<L, T, Q> v,
+    glm::vec<L, T, Q> e
 ) {
     for (glm::length_t i = 0; i < L; ++i) {
         if (!bound(s[i], v[i], e[i]))

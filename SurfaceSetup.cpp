@@ -262,7 +262,7 @@ GLuint surface_setup() {
 }
 
 
-void draw_field(bool inp) {
+void draw_field(bool cam_moving) {
     glUseProgram(surface_program);
     glBindVertexArray(vaos[0]);
 
@@ -271,7 +271,7 @@ void draw_field(bool inp) {
         win_resized = false;
     }
 
-    if (inp) update_MVP_n_send(mvpLoc);
+    if (cam_moving) update_MVP_n_send(mvpLoc);
 
 
     glPolygonOffset(5.0f, 5.0f);
@@ -320,11 +320,11 @@ void grid_setup() {
 }
 
 
-void draw_grid(bool inp) {
+void draw_grid(bool cam_moving) {
 
     glUseProgram(grid_program);
 
-    if (inp) {
+    if (cam_moving) {
         update_MVP_n_send(grid_mvpLoc);
     }
 

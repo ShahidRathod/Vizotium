@@ -4,6 +4,7 @@
 #include "ShaderLoader.h"
 
 glm::vec2 crosshair_pos = glm::vec2(0);
+glm::vec2 crosshair_pos_screen = glm::vec2(0);
 
 GLuint crosshair_posLoc;
 GLuint screenscaleLoc;
@@ -19,6 +20,7 @@ bool ui_mode = false;
 
 void update_crosshair_pos(float x ,float y ) {
     //crosshair_pos += glm::vec2(x - mouse_x, y - mouse_y) / 100.f;
+    crosshair_pos_screen = glm::vec2(x, y);
 
     if (ui_mode) {
         dbg(x, y);
@@ -31,6 +33,7 @@ void update_crosshair_pos(float x ,float y ) {
     }
     else {
         crosshair_pos = glm::vec2(0, 0);
+        crosshair_pos_screen = glm::vec2(winwidth / 2, winheight / 2);
     }
 
 }

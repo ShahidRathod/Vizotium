@@ -493,11 +493,11 @@ void optimizer_setup() {
 }
 
 
-void draw_all(bool inp) {
+void draw_all(bool cam_moving) {
 
 	glUseProgram(trial_program);
 
-	if (inp) update_MVP_n_send(trial_mvpLoc);
+	if (cam_moving) update_MVP_n_send(trial_mvpLoc);
 	for (OptimizerT& op : optimizers) op.draw();
 
 }
