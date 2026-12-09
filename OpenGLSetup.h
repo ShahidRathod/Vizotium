@@ -139,7 +139,7 @@ inline GLFWwindow* make_window() {
 
 #define PROCESS_KEY(key, fn1, fn2, fn3)                         \
     do {                                                        \
-        bool curr = glfwGetKey(win, GLFW_KEY_##key) == GLFW_PRESS; \
+        curr = glfwGetKey(win, GLFW_KEY_##key) == GLFW_PRESS; \
         bool prev = false;                                      \
         for (auto& k : prev_pressed) {                          \
             if (k == GLFW_KEY_##key) {                          \
@@ -251,6 +251,10 @@ inline bool bound(float x) {
     return -0.5f < x && x < 0.5f;
 }
 
+inline bool bound(float s,float v,float e) {
+    return s < v && v < e;
+}
+
 inline bool open_bound(float x) {
     return -0.5f <= x && x <= 0.5f;
 }
@@ -258,6 +262,20 @@ inline bool open_bound(float x) {
 inline bool is_at_surface(glm::vec3 pos) { 
     return bound(pos.x) && bound(pos.z); 
 }
+
+template<glm::length_t L, typename T, glm::qualifier Q>
+inline bool bound(
+    glm::vec<L, T, Q>& s,
+    glm::vec<L, T, Q>& v,
+    glm::vec<L, T, Q>& e
+) {
+    for (glm::length_t i = 0; i < L; ++i) {
+        if (!bound(s[i], v[i], e[i]))
+            return false;
+    }
+    return true;
+}
+
 
 inline bool open_is_at_surface(glm::vec3 pos) {
     return open_bound(pos.x) && open_bound(pos.z);

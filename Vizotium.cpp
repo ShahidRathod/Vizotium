@@ -25,6 +25,11 @@ void draw_crosshair();
 void setup_crosshair();
 void remove_all_optim();
 void add_optim_at_cursr(glm::vec3,glm::vec3,bool);
+void UI_setup();
+void draw_widgets();
+void process_buttons(bool);
+
+void RenderText(std::string, float, float, float, glm::vec3);
 
 extern GLuint mvpLoc;
 extern GLuint grid_mvpLoc;
@@ -62,6 +67,7 @@ extern bool stopped;
 extern bool shot;
 
 bool update_optim = true;
+bool click = false;
 void process_input(GLFWwindow* win, Camera& cam) {
 
     acceleration = glm::vec3(
@@ -76,9 +82,9 @@ void process_input(GLFWwindow* win, Camera& cam) {
     PROCESS_KEY(S, cam.inc_pitch(-2.f), cam.inc_pitch(-2.f), nofn());
     */
 
-    PROCESS_KEY(D, 
-        acceleration.z = -move_v, 
-        acceleration.z = -move_v, 
+    PROCESS_KEY(D,
+        acceleration.z = -move_v;cam_moving = true,
+        acceleration.z = -move_v;cam_moving = true,
         nofn());
     PROCESS_KEY(A, 
         acceleration.z = +move_v, 
@@ -180,21 +186,22 @@ void process_input(GLFWwindow* win, Camera& cam) {
 
 }
 
+
 int main() {
 
-    
     ShaderReader<shader_file_sz, max_tags> shader_reader("shaders.h");
     reader = &shader_reader;
     mat_debug = false;
 
     GLFWwindow* window = make_window();
     framebuffer_size_callback(window, winwidth, winheight);
-    GLuint surface_program = surface_setup();
 
+
+    GLuint surface_program = surface_setup();
     grid_setup();
     optimizer_setup();
-
     setup_crosshair();
+    UI_setup();
 
     int bound = 0;
     /*for (int i = bound; i < grid_sz - bound; i += 10) {
@@ -206,18 +213,18 @@ int main() {
     //new_optimizer(glm::vec3(0, 0, 0));Gl
    
     inp = true;
+    int x = 0;
     while (!glfwWindowShouldClose(window))
     {
         //CLEAR_SCREEN;
        
-
         glClearColor(0.05f, 0.05f, 0.1f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         glEnable(GL_POLYGON_OFFSET_FILL);
 
         draw_crosshair();
-
+        draw_widgets();
         if (update_optim) update_all();
 
         if (draw_field_b) draw_field(inp);
@@ -227,7 +234,7 @@ int main() {
         glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
         draw_grid(inp);
-        
+
         glPolygonOffset(1.0f, 1.0f);
         glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
@@ -236,6 +243,7 @@ int main() {
 
         glDisable(GL_POLYGON_OFFSET_FILL);
         if (inp) {
+
           /*  camera.debug_eye_angles();
             cout << "\nfree position: ";
             print_vec(camera.free_position);
@@ -257,7 +265,7 @@ int main() {
         glfwPollEvents();
         draw_field_b = true;
         process_input(window, camera);
-
+        
     }
 
     glDeleteProgram(surface_program);
