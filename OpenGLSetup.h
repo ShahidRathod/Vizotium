@@ -92,16 +92,6 @@ inline void mouse_callback(GLFWwindow*, double x, double y) {
     inp = true;
 }
 
-namespace Time {
-
-    using namespace std::chrono;
-
-    struct TimeObj {
-
-    };
-}
-inline Time::TimeObj program_time{};
-
 
 inline GLFWwindow* make_window() {
 
@@ -232,7 +222,6 @@ struct CellPerspective {
         //dbg(xi, yi);
       
 
-
         quad[0] = cell_heights[xi + yi * grid_sz];
         quad[1] = cell_heights[xi + 1 + yi * grid_sz];
         quad[2] = cell_heights[xi + (yi + 1) * grid_sz];
@@ -262,8 +251,6 @@ struct CellPerspective {
 
         return position -= glm::proj(relative, normal());
     }
-
-   
 
 };
 
@@ -302,3 +289,24 @@ inline bool open_is_at_surface(glm::vec3 pos) {
     return open_bound(pos.x) && open_bound(pos.z);
 }
 
+
+extern glm::vec2  crosshair_pos;
+struct UIState {
+    glm::vec2 mouse_pos = glm::vec2(0);
+    bool click = false, mouse_on = false;
+
+
+    void update_state(bool clk,
+        bool mous_on) {
+
+        mouse_pos = glm::vec2(
+            (crosshair_pos.x + 1) * .5 * winwidth,
+            (crosshair_pos.y + 1) * .5 * winheight);
+        click = clk;
+        mouse_on = mous_on;
+    }
+};
+
+void update_ui();
+
+extern UIState uistate;

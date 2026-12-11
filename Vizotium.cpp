@@ -26,10 +26,8 @@ void setup_crosshair();
 void remove_all_optim();
 void add_optim_at_cursr(glm::vec3,glm::vec3,bool);
 void UI_setup();
-void draw_widgets();
-void process_buttons(bool, bool);
+void render_ui();
 
-void RenderText(std::string, float, float, float, glm::vec3);
 
 extern GLuint mvpLoc;
 extern GLuint grid_mvpLoc;
@@ -38,22 +36,21 @@ using std::cout, std::cerr;
 
 
 ShaderReader<shader_file_sz, max_tags>* reader = nullptr;
+UIState uistate;
 
 void update_MVP_n_send(GLuint mvp_location) {
     glm::mat4 mvp = camera.free_look();
     glUniformMatrix4fv(mvp_location, 1, GL_FALSE, glm::value_ptr(mvp));
 }
 
-
 bool inp;
 bool cam_moving = false;
 bool draw_field_b = true;
 
 void draw_field_sw() {
-
     draw_field_b = false;
-
 }
+
 constexpr float move_v = 0.0002;
 constexpr float v_limit = 0.02;
 
@@ -63,7 +60,6 @@ std::vector<int> pressed, prev_pressed;
 void nofn() {}
 
 extern bool ui_mode;
-
 extern bool stopped;
 extern bool shot;
 
@@ -170,7 +166,7 @@ void process_input(GLFWwindow* win, Camera& cam) {
         nofn(),
         nofn()
     );
-
+    
     
     bool click = false;
     bool mouse_on = false;
@@ -178,12 +174,11 @@ void process_input(GLFWwindow* win, Camera& cam) {
     PROCESS(MOUSE_BUTTON_LEFT,
         click = true,
         click = false; mouse_on = true,
-        mouse_on = false; click = false);
-
-    process_buttons(click, mouse_on);
+        mouse_on = false;  click = false);
 
     cam_moving = cam.update_camera(acceleration, v_limit) || cam_moving;
     inp = cam_moving || inp;
+
     camera_close_surface(cam.free_pos);
 
     // Snapshot the current key/mouse state once, after every PROCESS call
@@ -193,11 +188,14 @@ void process_input(GLFWwindow* win, Camera& cam) {
         if (glfwGetKey(win, key) == GLFW_PRESS)
             pressed.push_back(key);
     }
+
     for (int button = GLFW_MOUSE_BUTTON_1; button <= GLFW_MOUSE_BUTTON_LAST; ++button) {
         if (glfwGetMouseButton(win, button) == GLFW_PRESS)
             pressed.push_back(button);
     }
+
     prev_pressed.swap(pressed);
+    uistate.update_state(click, mouse_on);
 
 }
 
@@ -205,10 +203,12 @@ void process_input(GLFWwindow* win, Camera& cam) {
 int main() {
 
     ShaderReader<shader_file_sz, max_tags> shader_reader("shaders.h");
+
     reader = &shader_reader;
     mat_debug = false;
 
     GLFWwindow* window = make_window();
+
     framebuffer_size_callback(window, winwidth, winheight);
 
 
@@ -236,11 +236,12 @@ int main() {
        
         glClearColor(0.05f, 0.05f, 0.1f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        glEnable(GL_DEPTH_TEST);
 
         glEnable(GL_POLYGON_OFFSET_FILL);
 
         draw_crosshair();
-        draw_widgets();
+
         if (update_optim) update_all();
 
         if (draw_field_b) draw_field(cam_moving);
@@ -256,8 +257,12 @@ int main() {
 
         draw_all(cam_moving);
         //add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode),
-
+       
         glDisable(GL_POLYGON_OFFSET_FILL);
+
+        glDisable(GL_DEPTH_TEST);
+
+        render_ui();
 
         if (!cam_moving) {
             camera.no_input();
@@ -270,6 +275,7 @@ int main() {
         glfwPollEvents();
         draw_field_b = true;
         process_input(window, camera);
+        if (ui_mode) update_ui();
         
     }
 

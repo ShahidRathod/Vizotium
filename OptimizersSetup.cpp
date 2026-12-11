@@ -538,7 +538,7 @@ void clear_all() {
 void reset_all() {
 
 	for (auto& op : optimizers) {
-		op.clear_trail();
+		op.clear_trail();		
 	}
 
 }

@@ -23,8 +23,8 @@ void update_crosshair_pos(float x ,float y ) {
     crosshair_pos_screen = glm::vec2(x, y);
 
     if (ui_mode) {
-        dbg(x, y);
-        dbg_iter(ch_mapscale, 2);
+        //dbg(x, y);
+        //dbg_iter(ch_mapscale, 2);
         crosshair_pos =
             2.f * glm::vec2(x, -y) / ch_mapscale + glm::vec2(-1, 1);
 
