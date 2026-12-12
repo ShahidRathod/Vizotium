@@ -314,7 +314,7 @@ void grid_setup() {
     glUniform1i(grid_shader_grid_szLoc, grid_sz);
     glUniform1i(nolinesLoc, nolines);
 
-    glBindBuffer(GL_SHADER_STORAGE_BUFFER, rndm_field.id);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, rndm_field.id);  // binded as the shader storage buffer
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 6, rndm_field.id);
 
 }
@@ -327,6 +327,7 @@ void draw_grid(bool cam_moving) {
     if (cam_moving) {
         update_MVP_n_send(grid_mvpLoc);
     }
+
 
     glDrawArraysInstanced(
         GL_TRIANGLE_STRIP,
@@ -486,11 +487,11 @@ bool cursr_on_surface(glm::vec3 cam_pos, glm::vec3 eye, glm::vec3& point_pos) {
 void new_optimizer(glm::vec3);
 
 void add_optim_at_cursr(glm::vec3 cam_pos, glm::vec3 eye, bool ui_mode) {
+
     glm::vec3 point_pos;
 
     if (!ui_mode &&
         cursr_on_surface(cam_pos, eye, point_pos)) {
-
         new_optimizer(point_pos);
     }
 

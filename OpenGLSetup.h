@@ -122,10 +122,10 @@ inline GLFWwindow* make_window() {
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
     glfwSetCursorPosCallback(window, mouse_callback);
     glEnable(GL_MULTISAMPLE);
-    glEnable(GL_DEPTH_TEST);
+
+    // other glEnable function are in the main render loop
+    // not draw function - that makes hard to reason about hte behaviour
     
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     glViewport(0, 0, 1280, 720);
 

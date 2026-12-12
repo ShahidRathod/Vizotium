@@ -40,3 +40,39 @@ you make a vector of these handles and pushback a element move contructor is not
 (1) if glGetError returns 1281 it is GL_INVALID_OPERATION this means argument passed in a opengl function is invalid 
 
 example glCopySubBufferData(src,dst,src_stride,dst_stride,copy_size) if the copy_size or stride is larger than the memory allocated to buffer or or any these is negative
+- [12/12/2026]
+
+(1) Forgetting to bind the shader program before uploading uniforms.
+
+Spent an entire day debugging why my text wasn't rendering, only to discover I had forgotten:
+
+```cpp
+glUseProgram(text_shader);
+```
+
+The weird behaviour is that uniform locations and uploads depend on two different things.
+
+```cpp
+GLint loc = glGetUniformLocation(p1, "projection");
+```
+
+The location belongs to `p1`, but:
+
+```cpp
+glUniformMatrix4fv(loc, 1, GL_FALSE, glm::value_ptr(projection));
+```
+
+uploads to whichever program is currently bound, not necessarily `p1`.
+
+If another program `p2` is bound, the upload targets `p2` if the location is valid there; otherwise, OpenGL generates an error.
+
+**Solution:** Use `glProgramUniform*` instead:
+
+```cpp
+glProgramUniformMatrix4fv(
+    p1, loc, 1, GL_FALSE,
+    glm::value_ptr(projection)
+);
+```
+
+It explicitly specifies the target program, eliminating dependency on the currently bound program. However, `glUseProgram` is still necessary before drawing.

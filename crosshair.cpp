@@ -56,8 +56,8 @@ void setup_crosshair() {
 
     crosshair_posLoc = glGetUniformLocation(crosshair_program, "position");
     screenscaleLoc = glGetUniformLocation(crosshair_program, "mapscale");
-
     glGenVertexArrays(1, &crosshair_VAO);
+
 }
 
 
@@ -72,7 +72,6 @@ void draw_crosshair() {
 
     glDrawArrays(GL_TRIANGLES, 0, 12);
 
-    glBindVertexArray(0);
 }
 
 

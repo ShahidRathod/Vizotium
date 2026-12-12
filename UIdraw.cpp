@@ -12,13 +12,16 @@
 constexpr int widgets_n = 30;
 
 
-struct UiQuadMem {
+struct UiQuadData {
     glm::vec2 pos;
     glm::vec2 edges;
     glm::vec4 color;
 };
 
-PersistantVBO<widgets_n, UiQuadMem> widget_vbo;
+
+
+PersistantVBO<widgets_n, UiQuadData> widget_vbo;
+
 int widget_size = 0;
 
 
@@ -54,11 +57,11 @@ void setup_widgets() {
 
     widget_vbo.bind();
 
-    int stride = sizeof(UiQuadMem);
+    int stride = sizeof(UiQuadData);
 
     glVertexAttribPointer(
         0, 2, GL_FLOAT, GL_FALSE,
-        stride, (void*)offsetof(UiQuadMem, pos)
+        stride, (void*)offsetof(UiQuadData, pos)
     );
 
     glEnableVertexAttribArray(0);
@@ -66,7 +69,7 @@ void setup_widgets() {
 
     glVertexAttribPointer(
         1, 2, GL_FLOAT, GL_FALSE,
-        stride, (void*)offsetof(UiQuadMem, edges)
+        stride, (void*)offsetof(UiQuadData, edges)
     );
 
     glEnableVertexAttribArray(1);
@@ -74,13 +77,12 @@ void setup_widgets() {
 
     glVertexAttribPointer(
         2, 4, GL_FLOAT, GL_FALSE,
-        stride, (void*)offsetof(UiQuadMem, color)
+        stride, (void*)offsetof(UiQuadData, color)
     );
 
     glEnableVertexAttribArray(2);
     glVertexAttribDivisor(2, 1);
 
-    glBindVertexArray(0);
 }
 
 
@@ -91,10 +93,8 @@ void draw_widgets() {
     glUseProgram(widget_program);
     glBindVertexArray(widget_vao);
 
-    projec = glm::ortho(0.0f, winwidth, 0.0f, winheight);
-
     glUniformMatrix4fv(
-        WprojectionLoc,
+        projectionLoc,
         1,
         GL_FALSE,
         glm::value_ptr(projec)
@@ -107,7 +107,6 @@ void draw_widgets() {
         widget_size
     );
 
-    glBindVertexArray(0);
 }
 
 
@@ -117,7 +116,7 @@ struct UiQuad {
 
     UiQuad() {}
 
-    UiQuad(UiQuadMem recb) {
+    UiQuad(UiQuadData recb) {
 
         if (widget_size >= widgets_n) {
             throw std::length_error("INCREASE : widgets_n");
@@ -138,6 +137,10 @@ struct UiQuad {
     void changePos(glm::vec2 v) { Pos() = v; }
     void changeEdges(glm::vec2 v) { Edges() = v; }
     void changeColor(glm::vec4 v) { Color() = v; }
+
+    UiQuadData Data() {
+        return widget_vbo.data[indx];
+    }
 
     virtual bool contains_cursor() {
         return bound(Pos(), uistate.mouse_pos, Pos() + Edges());
@@ -190,7 +193,7 @@ struct UiBorder {
                 side_edge *= 1 - 2 * j;
 
                 sides[2*i + j] = UiQuad(
-                    UiQuadMem{
+                    UiQuadData{
                         pos + (float)j * corner,
                         side_edge,
                         glm::vec4(1.0f)
@@ -207,7 +210,7 @@ struct UiElement : UiQuad, UiBorder {
     
     UiElement() {}
 
-    UiElement(UiQuadMem recb,float border = 1) :
+    UiElement(UiQuadData recb,float border = 1) :
         UiBorder(recb.pos, recb.edges, border),
         UiQuad(recb) {
     }
@@ -219,7 +222,22 @@ struct UiElement : UiQuad, UiBorder {
 
 };
 
+struct FitData {
+    glm::vec2 dimen, pos;
+    float border = 0;
+};
 
+UiQuadData fit_inside(UiQuad quad, std::vector<FitData>& fit) {
+
+    UiQuadData res = quad.Data();
+    for (auto& f : fit)
+    {
+        res.edges /= f.dimen;
+        res.pos += f.pos * (f.dimen - glm::vec2(1));
+    }
+
+    return res;
+}
 
 struct Label : UiElement {
 
@@ -229,7 +247,7 @@ struct Label : UiElement {
     Label() {}
 
     Label(
-        UiQuadMem recb,
+        UiQuadData recb,
         std::string str,
         glm::vec4 t_clr = glm::vec4(1)
     ) :
@@ -244,13 +262,7 @@ struct Label : UiElement {
 
     void draw() {
 
-        float scale = (Edges().y / 2) / 48;
-
-        glm::vec2 text_pos =
-            (Pos() + Edges() / 2.f) -
-            scale * glm::vec2(render_len(text), font_height / 2) / 2.f;
-
-        RenderText(text, text_pos.x, text_pos.y, scale, text_clr);
+        RenderText(text, Pos(), Edges(), text_clr);
     }
 
 
@@ -304,11 +316,6 @@ constexpr glm::vec4 button_clr_on =
 glm::vec4(0.6f, 0.6f, 1.f, 0.8f);
 
 
-#define INHERITANCE_BOILERPLATE(T1,T2) \
-template<typename... Args> \
-T1(Args... args) : T2(args...) {}\
-
-
 struct Button : Interactable, Label {
 
     Button() {}
@@ -357,7 +364,6 @@ struct Slider : Interactable {
     static constexpr float track_thickness = 5;
     static constexpr float slider_thikness = 10 * track_thickness;
 
-   
 
     SliderType type;
 
@@ -384,11 +390,11 @@ struct Slider : Interactable {
         thumb_position.y -= (track_thickness/2 +thumb_edge.y / 4 );
 
         track = UiQuad(
-            UiQuadMem{ pos_ - offset, edge + offset, button_clr }
+            UiQuadData{ pos_ - offset, edge + offset, button_clr }
         );
 
         thumb = Label(
-            UiQuadMem{ thumb_position, thumb_edge, button_clr }, ""
+            UiQuadData{ thumb_position, thumb_edge, button_clr }, ""
         );
 
         constexpr float back_offset = 20;
@@ -396,21 +402,21 @@ struct Slider : Interactable {
 
 
         back = UiElement{
-            UiQuadMem{
+            UiQuadData{
             pos_ - glm::vec2(back_offset) / 2.f,
             back_edge,
             glm::vec4(0) } };
 
         glm::vec2 value_pos;
 
-        float value_offset = 4;
+        float value_offset = 1;
 
         value_pos.y = (back.Pos() + back.Edges()).y - value_offset;
-        value_pos.x = track.Pos().x - value_offset;
+        value_pos.x = back.Pos().x + value_offset;
 
-        glm::vec2 value_edge = back.Edges() * glm::vec2(0.35, -0.35);
+        glm::vec2 value_edge = back.Edges() * glm::vec2(0.35, -0.4);
 
-        val_text = Label(UiQuadMem{ value_pos,value_edge,button_clr_on }, var_name + "0");
+        val_text = Label(UiQuadData{ value_pos,value_edge,button_clr_on }, var_name + "0");
 
     }
 
@@ -466,19 +472,18 @@ void UI_setup() {
     init_font_face();
     init_character_textures();
     setup_text_program();
-
     setup_widgets();
 
-    /*buttons.emplace_back(
-        UiQuadMem{
+    buttons.emplace_back(
+        UiQuadData{
             { 50.f, 50.f },
             { 200.f, 60.f },
             button_clr
         }, "Mouse Here");
-        */
+        
 
     sliders.emplace_back(
-        "x",
+        "123",
         glm::vec2{ 600, 300 },
         300,
         SliderType::Hori
@@ -491,7 +496,6 @@ void UI_setup() {
 
 
 void render_ui() {
-
 
     draw_widgets();
 
@@ -513,6 +517,7 @@ void update_ui() {
     }
 
     for (auto& s : sliders) {
+        dbg_iter(s.back.Color(), 4);
         s.update_interaction();
     }
 

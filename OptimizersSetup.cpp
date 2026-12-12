@@ -307,8 +307,7 @@ struct Optimizer {
 
 		if (point_count < 2) return;
 
-		glEnable(GL_BLEND);
-		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+		
 
 		glDrawArraysInstanced(
 			GL_TRIANGLE_STRIP,
@@ -316,7 +315,6 @@ struct Optimizer {
 			4,              // 4 vertices per instance: a quad per trail segment
 			point_count - 1); // one instance per segment, not per point
 
-		glDisable(GL_BLEND);
 	}
 
 	void clear_trail() {
@@ -488,7 +486,7 @@ void optimizer_setup() {
 	linkprogram(trial_program);
 
 	trial_mvpLoc = glGetUniformLocation(trial_program, "MVP");
-	glUseProgram(trial_program);
+	//glUseProgram(trial_program);
 
 }
 

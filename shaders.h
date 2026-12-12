@@ -314,7 +314,7 @@ void main() {
         gl_Position = perpen_point(pos, p1_mvp, p2_mvp);
     }
 
-    clr = vec3(1.0f, 1.0f, 1.0f);
+    clr = vec3(1, 1, 1);
 }
 
 < / vertex>
@@ -405,7 +405,6 @@ void main() {
 < / fragment>
 
 < / debug>
-
 
 <text>
 
