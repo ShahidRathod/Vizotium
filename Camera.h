@@ -46,6 +46,8 @@ void print_mat(T mat) {
 #define Y_AXIS_VEC4 glm::vec4 (0,1,0,0)
 #define Z_AXIS_VEC4 glm::vec4 (0,0,1,0)
 
+#define VEC(v,d) glm::vec##d (v);
+
 #define RAD(x) glm::radians((x))
 
 template <typename T> int sgn(T val) {

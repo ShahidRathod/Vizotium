@@ -27,7 +27,7 @@ void remove_all_optim();
 void add_optim_at_cursr(glm::vec3,glm::vec3,bool);
 void UI_setup();
 void render_ui();
-
+void RenderText(std::string, float, float, float, glm::vec3);
 
 extern GLuint mvpLoc;
 extern GLuint grid_mvpLoc;
@@ -62,6 +62,8 @@ void nofn() {}
 extern bool ui_mode;
 extern bool stopped;
 extern bool shot;
+int optim_added = false;
+
 
 bool update_optim = true;
 void process_input(GLFWwindow* win, Camera& cam) {
@@ -82,6 +84,8 @@ void process_input(GLFWwindow* win, Camera& cam) {
         acceleration.z = -move_v;cam_moving = true,
         acceleration.z = -move_v;cam_moving = true,
         nofn());
+
+
     PROCESS(KEY_A, 
         acceleration.z = +move_v;cam_moving = true,
         acceleration.z = +move_v;cam_moving = true,
@@ -130,7 +134,9 @@ void process_input(GLFWwindow* win, Camera& cam) {
 
     PROCESS(KEY_LEFT_SHIFT,
         add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode),
-        add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode),
+        add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode);
+    optim_added = true,
+        nofn(),
         nofn(),
         nofn());
 
@@ -200,8 +206,11 @@ void process_input(GLFWwindow* win, Camera& cam) {
 }
 
 
+int frame_count = 0;
 int main() {
 
+
+    if (optim_added)  frame_count++;
     ShaderReader<shader_file_sz, max_tags> shader_reader("shaders.h");
 
     reader = &shader_reader;
@@ -216,10 +225,12 @@ int main() {
     grid_setup();
     optimizer_setup();
     setup_crosshair();
+
     UI_setup();
 
     int bound = 0;
-    /*for (int i = bound; i < grid_sz - bound; i += 10) {
+    /*for (int i = bound; i < grid_sz - bound; i += 
+    10) {
         for (int j = bound; j < grid_sz- bound; j+= 10) {
             new_optimizer(glm::vec3((float)i / grid_sz - 0.5, 0, (float)j / grid_sz - 0.5));
         }
@@ -230,17 +241,26 @@ int main() {
     inp = true;
     cam_moving = true;
     int x = 0;
+
     while (!glfwWindowShouldClose(window))
     {
-        //CLEAR_SCREEN;
-       
+        CLEAR_SCREEN;
+
         glClearColor(0.05f, 0.05f, 0.1f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        glDisable(GL_BLEND);
+        //RenderText("TEXT workiing ", 0, 0, 1, glm::vec3(1, 1, 1));
+
         glEnable(GL_DEPTH_TEST);
+        
+        
+
+
 
         glEnable(GL_POLYGON_OFFSET_FILL);
 
-        draw_crosshair();
+        draw_all(cam_moving);
 
         if (update_optim) update_all();
 
@@ -251,18 +271,23 @@ int main() {
         glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
         draw_grid(cam_moving);
-
+      
         glPolygonOffset(1.0f, 1.0f);
         glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
-        draw_all(cam_moving);
-        //add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode),
-       
         glDisable(GL_POLYGON_OFFSET_FILL);
 
-        glDisable(GL_DEPTH_TEST);
+        glDisable(GL_DEPTH_TEST); 
+        //disable depth test for ui and crosshair 
+        glEnable(GL_BLEND);
+        // bleding enabeled for ui
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+       
+        // see the start of loop it depth is enabled and blend is disabeled
 
+        if (ui_mode) update_ui();
         render_ui();
+        draw_crosshair();
 
         if (!cam_moving) {
             camera.no_input();
@@ -275,7 +300,7 @@ int main() {
         glfwPollEvents();
         draw_field_b = true;
         process_input(window, camera);
-        if (ui_mode) update_ui();
+
         
     }
 

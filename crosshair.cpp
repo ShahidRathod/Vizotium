@@ -44,7 +44,6 @@ void centre_crosshair(float x , float y) {
 }
 
 
-
 void setup_crosshair() {
 
     crosshair_program = glCreateProgram();

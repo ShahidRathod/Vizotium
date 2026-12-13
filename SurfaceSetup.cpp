@@ -468,7 +468,6 @@ bool cursr_on_surface(glm::vec3 cam_pos, glm::vec3 eye, glm::vec3& point_pos) {
 
         line_strip += directn;
 
-
         //if (v > grid_sz / 2) { break; }
         v++;
     }

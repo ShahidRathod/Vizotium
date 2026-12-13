@@ -20,6 +20,7 @@ enum class Color :int { Red, Green, blue };
 constexpr int e1_layout = 1;
 constexpr int e2_layout = 2;
 
+
 Gradient <grid_sz> gradient_obj;
 
 
