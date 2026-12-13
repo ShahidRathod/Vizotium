@@ -87,3 +87,5 @@
 #define  RAISE_RECURSIVE_PASTING \
 std::cerr << "Recursive pasting detected\n"<<"Currnt tag: "<<currnt_tag->tag_name;\
 std::exit(EXIT_FAILURE);
+
+

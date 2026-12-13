@@ -11,6 +11,7 @@
 #include <array>
 #include <initializer_list>
 #include <numeric>
+#include <format>
 
 constexpr int widgets_n = 100;
 
@@ -20,6 +21,9 @@ struct UiQuadData {
     glm::vec2 edges = VEC(0, 3);
     glm::vec4 color = VEC(0, 4);
 
+    bool contains_cursor() {
+        return bound(pos, uistate.mouse_pos, pos + edges);
+    }
 };
 
 
@@ -143,12 +147,12 @@ struct UiQuad {
     void changeEdges(glm::vec2 v) { Edges() = v; }
     void changeColor(glm::vec4 v) { Color() = v; }
 
-    UiQuadData Data() {
+    UiQuadData& Data() {
         return widget_vbo.data[indx];
     }
 
     virtual bool contains_cursor() {
-        return bound(Pos(), uistate.mouse_pos, Pos() + Edges());
+        return Data().contains_cursor();
     }
 
     virtual void draw() {};
@@ -163,11 +167,19 @@ struct UiBorder {
     constexpr static int right = 2;
     constexpr static int bottom = 3;
 
+
     UiQuad sides[4];
     glm::vec2 corner;
     float border_len;
 
     UiBorder() {}
+
+    void changeBorderColor(glm::vec4 color) {
+        for (int i = 0; i < 4; i++) {
+            sides[i].changeColor(color);
+        }
+    }
+
 
     void changePos(glm::vec2 pos) {
 
@@ -180,11 +192,7 @@ struct UiBorder {
         }
     }
 
-    void changeBorderColor(glm::vec4 color ) {
-        for (int i = 0; i < 4; i++) {
-            sides[i].changeColor(color);
-        }
-    }
+ 
 
     UiBorder(glm::vec2 pos,glm::vec2 corner_, float border) {
         corner = corner_;
@@ -230,18 +238,55 @@ struct UiElement : UiQuad, UiBorder {
 
 struct Ratio {
     std::vector <float> values;
-    Ratio(std::initializer_list<float> v) {
-        float sum = std::accumulate(v.begin(), v.end(), 0);
-        values.assign(v);
-        for (auto& i : values) i /= sum;
 
+    void normalize() {
+        float sum = std::accumulate(values.begin(), values.end(), 0.f);
+        for (auto& i : values) i /= sum;
+    }
+
+    Ratio(std::vector<float> v) {
+        values = v;
+        normalize();
+    }
+
+
+    Ratio(std::initializer_list<float> v) {
+        values = v;
+        normalize();
     }
 
     float& operator[](size_t i) { return values[i]; }
+
+
+    Ratio(Ratio& r) {
+        values = r.values;
+    }
+
+
+    Ratio(Ratio&& r) {
+        values = std::move(r.values);
+    }
+
+
+    Ratio operator* (int m) {
+
+
+        int new_size = values.size() * m;
+        std::vector<float> new_vals(new_size);
+
+        for (int i = 0; i < new_size; i++)
+        {
+            new_vals[i] = values[i % values.size()];
+        }
+
+        dbg_iter(new_vals, new_size);
+
+        return Ratio{ new_vals };
+    }
 };
 
 
-struct Fit {
+struct Layout {
 
     Ratio hori, verti;
     UiQuadData currnt_quad;
@@ -257,7 +302,17 @@ struct Fit {
         currnt_indx = 0;
     }
 
-    Fit(std::initializer_list<float> h,
+    Layout(Ratio h,Ratio v,UiQuadData p_quad) :
+        hori(h),
+        verti(v),
+        parent_quad(p_quad)
+    {
+        h_sz = hori.values.size();
+        v_sz = verti.values.size();
+        reset();
+    }
+
+    Layout(std::initializer_list<float> h,
         std::initializer_list<float> v,
         UiQuadData p_quad
     ) :
@@ -396,6 +451,8 @@ glm::vec4(0.6f, 0.6f, 1.f, 0.8f);
 
 struct Button : Interactable, Label {
 
+    using Label::contains_cursor;
+
     Button() {}
     
     template<typename... Args> 
@@ -403,9 +460,6 @@ struct Button : Interactable, Label {
         changeBorderColor(glm::vec4(0.7, 0.7, 0.7, 1));
     }
 
-        virtual bool contains_cursor() {
-        return Label::contains_cursor();
-    }
 
     void on_hover_enter() {
         Color() = button_clr_on;
@@ -425,73 +479,83 @@ struct Button : Interactable, Label {
 
 
 
+struct TextInput : Interactable, Label {
 
+    glm::vec4 clr_temp;
+    template<typename... Args>
+
+    TextInput(Args... args) : Label(args...) {
+        //changeBorderColor(glm::vec4(0));
+    }
+    
+    void on_hover_enter() {
+        say(TextInput enter);
+        changeBorderColor(glm::vec4(1));
+    }
+
+    void exit() {
+        changeBorderColor(glm::vec4(0));
+    }
+
+
+    void on_click() {
+
+    }
+
+};
 
 struct Slider : Interactable {
 
     UiElement back;
-    UiQuad track;
+    UiQuadData track;
     Button thumb;
-    Label val_text;
+    
+    Label min_l, val_l, max_l;
+
     std::string var_name;
     float val = 0;
 
     static constexpr float track_thickness = 5;
     static constexpr float slider_thikness = 10 * track_thickness;
 
-
-
     Slider(std::string name ,glm::vec2 pos_, float len)  {
 
-       /* var_name = name + " = ";
-
-        glm::vec2 edge = v ?
-            glm::vec2(len, track_thickness) :
-            glm::vec2(track_thickness, len);
-
+        var_name = name + " : ";
+        back = UiElement(UiQuadData{
+            pos_,
+            { len, slider_thikness },
+            button_clr }
+            );
 
         float thumb_size = 4;
 
-        glm::vec2 thumb_edge = thumb_size * glm::vec2(track_thickness) * (v ?
-            glm::vec2(0.5, 1) :
-            glm::vec2(1, 0.5));
-
-        glm::vec2 offset(0, 0);
-        v ? offset.x : offset.y = 10;
-
-        glm::vec2 thumb_position = pos_;
-
-        thumb_position.y -= (track_thickness/2 +thumb_edge.y / 4 );
-
-        track = UiQuad(
-            UiQuadData{ pos_ - offset, edge + offset, button_clr }
+        Layout base_layout(
+            Ratio{ 1 },
+            Ratio{ 1,1.5 },
+            back.Data()
         );
 
-        thumb = Label(
-            UiQuadData{ thumb_position, thumb_edge, button_clr }, ""
-        );
+        track = base_layout.iterate();
 
-        constexpr float back_offset = 20;
-        glm::vec2 back_edge(len + back_offset, slider_thikness);
+        UiQuadData button_frame = track;
+        button_frame.edges.x = button_frame.edges.y;
+
+        thumb = Button{ button_frame,"" };
+
+        Layout labels_layout(
+            Ratio{ 1.f } * 3,
+            Ratio{ 1 },
+            base_layout.iterate());
 
 
-        back = UiElement{
-            UiQuadData{
-            pos_ - glm::vec2(back_offset) / 2.f,
-            back_edge,
-            glm::vec4(0) } };
+        min_l = Label(labels_layout.iterate(), " < ");
+        val_l = Label(labels_layout.iterate(), name + " : ");
+        max_l = Label(labels_layout.iterate(), " < ");
 
-        glm::vec2 value_pos;
 
-        float value_offset = 1;
+      
 
-        value_pos.y = (back.Pos() + back.Edges()).y - value_offset;
-        value_pos.x = back.Pos().x + value_offset;
 
-        glm::vec2 value_edge = back.Edges() * glm::vec2(0.35, -0.4);
-
-        val_text = Label(UiQuadData{ value_pos,value_edge,button_clr_on }, var_name + "0");
-        */
     }
 
     void on_hover_enter() {
@@ -514,14 +578,18 @@ struct Slider : Interactable {
     void on_interaction() {
 
         if (was_cursr_in && is_cursr_in && uistate.mouse_on) {
-            float min = track.Pos().x;
-            float max = min + track.Edges().x;
-            
+            float thumb_x = thumb.Edges().x;
+
+            float min = track.pos.x;
+            float max = min + track.edges.x - thumb_x;
             glm::vec2 new_pos = thumb.Pos();
-            new_pos.x = glm::clamp(uistate.mouse_pos.x, min, max);
+
+            new_pos.x = glm::clamp(uistate.mouse_pos.x - thumb_x / 2, min, max);
             thumb.ChangePos(new_pos);
 
             val = (new_pos.x - min) / (max - min);
+            val_l.text = var_name + std::format("{:.3f}", val);
+
             dbg(val);
 
         }
@@ -530,14 +598,15 @@ struct Slider : Interactable {
     void draw() {
 
         thumb.draw();
-        track.draw();
-        val_text.draw();
+        val_l.draw();
     }
 
 };
 
 std::vector<Button> buttons;
 std::vector<Slider> sliders;
+
+TextInput input;
 
 UiQuadData d;
 
@@ -551,37 +620,39 @@ void UI_setup() {
 
     buttons.emplace_back(
         UiQuadData{
-            { 0.f, 0.f},
+            { 0.f, 0.f },
             { 200.f, 60.f },
             button_clr
         }, "Mouse Here");
-        
 
-    /*sliders.emplace_back(
-        "123",
+
+    sliders.emplace_back(
+        "x",
         glm::vec2{ 600, 300 },
         300
-    );*/
+    );
 
     /*UiBorder({10.f, 600.f},
         { 50.f, 50.f },
         1);*/
 
-   
-
-    UiQuadData d = UiQuadData{ { 200,200 },{ 200,100},{ 1,0,0,1 } };
+    UiQuadData d = UiQuadData{ { 200,200 },{ 200,100 },{ 1,0,0,1 } };
 
     UiQuad q{ d };
 
     constexpr int h = 4;
     constexpr int v = 2;
 
-    Fit k1(
-        { 1,1,2,2 },
-        { 1 ,1 },
+    Ratio r = Ratio{ 2,1 } * 2;
+
+    dbg_iter(r.values, r.values.size());
+
+    Layout k1(
+        Ratio{ 1,1,2,2 },
+        r,
         d
     );
-    
+
     /*for (int i = 0; i<8; i++)
     {
         UiQuadData res = k1.iterate();
@@ -590,15 +661,23 @@ void UI_setup() {
         
     }*/
 
-    UiQuadData res;
+    /*UiQuadData res;
 
-    res = k1.get_to(1, 1);
+    res = k1.get_to(3, 0);
     UiBorder(res.pos, res.edges, 2);
 
 
-    res = k1.iterate_n(1);
+    res = k1.iterate_n(3);
     UiBorder(res.pos, res.edges, 2);
+    */
 
+    input = TextInput(UiQuadData{
+        { 300,300 },
+        { 200,300 },
+        button_clr },
+        "text");
+
+    
 }
 
 
@@ -618,9 +697,6 @@ void render_ui() {
 
 void update_ui() {
 
-    
- 
-
     dbg_iter_multi((float*)&d, 4, 2);
     auto button_data = buttons[0].Data();
     dbg_iter_multi((float*)&button_data, 4, 2);
@@ -635,4 +711,5 @@ void update_ui() {
         s.update_interaction();
     }
 
+    input.update_interaction();
 }

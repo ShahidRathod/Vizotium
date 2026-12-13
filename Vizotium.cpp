@@ -244,7 +244,7 @@ int main() {
 
     while (!glfwWindowShouldClose(window))
     {
-        CLEAR_SCREEN;
+        //CLEAR_SCREEN;
 
         glClearColor(0.05f, 0.05f, 0.1f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);

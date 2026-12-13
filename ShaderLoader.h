@@ -384,7 +384,7 @@ struct ShaderReader {
         dbg(compile_success);
 
         if (!compile_success) {
-            std::cout << RED << "ERROR in (" << shader_name << ") (" << enitity<<
+            std::cout << RED << "ERROR in (" << shader_name << ") (" << enitity <<
                 ") " << RESET;
         }
 
