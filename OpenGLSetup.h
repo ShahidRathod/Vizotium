@@ -1,11 +1,9 @@
-#pragma once
+#include "pch.h"
 
-#include <glad/glad.h>
-#include <GLFW/glfw3.h>
-#define GLM_ENABLE_EXPERIMENTAL
-#include <glm/gtx/projection.hpp>
+#pragma once
 #include "Camera.h"
 #include "debug.h"
+#include "grid.h"
 
 #include <chrono>
 
@@ -54,7 +52,6 @@ inline Camera camera;
 extern glm::vec2 mapscale;
 inline constexpr float map_scale = 0.75f; // 25% smaller than the previous map size
 void update_map_offsets();
-extern const int  grid_sz;
 
 extern bool win_resized ;
 extern bool inp;
@@ -86,50 +83,18 @@ inline void mouse_callback(GLFWwindow*, double x, double y) {
 
     camera.calibrate_eye(x, y);
     update_crosshair_pos(x, y);
-
     if (!ui_mode) cam_moving = true;
-
     inp = true;
+
 }
 
 
-inline GLFWwindow* make_window() {
-
-    if (!glfwInit()) std::exit(EXIT_FAILURE);
-
-    glfwWindowHint(GLFW_SAMPLES, 8);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 4);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-   
-
-    GLFWwindow* window =
-        glfwCreateWindow(winwidth, winheight, "vizotium", nullptr, nullptr);
-
-    if (!window) {
-        glfwTerminate();
-        std::exit(EXIT_FAILURE);
-    }
-
-    glfwMakeContextCurrent(window);
-
-    if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress))) {
-        glfwTerminate();
-        std::exit(EXIT_FAILURE);
-    }
-
-    //glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
-    glfwSetCursorPosCallback(window, mouse_callback);
-    glEnable(GL_MULTISAMPLE);
-
-    // other glEnable function are in the main render loop
-    // not draw function - that makes hard to reason about hte behaviour
-    
-
-    glViewport(0, 0, 1280, 720);
-
-    return window;
+// Handles both keyboard keys (GLFW_KEY_*) and mouse buttons
+// (GLFW_MOUSE_BUTTON_*). Mouse buttons occupy 0..7, keys start at 32.
+inline bool input_down(GLFWwindow* win, int input) {
+    if (input >= GLFW_KEY_SPACE && input <= GLFW_KEY_LAST)
+        return glfwGetKey(win, input) == GLFW_PRESS;
+    return glfwGetMouseButton(win, input) == GLFW_PRESS;
 }
 
 
@@ -140,18 +105,11 @@ inline void process_state(bool curr, bool prev, Fn1 fn1, Fn2 fn2, Fn3 fn3) {
     else if (!curr && prev) { fn3(); }
 }
 
-// Handles both keyboard keys (GLFW_KEY_*) and mouse buttons
-// (GLFW_MOUSE_BUTTON_*). Mouse buttons occupy 0..7, keys start at 32.
-inline bool input_down(GLFWwindow* win, int input) {
-    if (input >= GLFW_KEY_SPACE && input <= GLFW_KEY_LAST)
-        return glfwGetKey(win, input) == GLFW_PRESS;
-    return glfwGetMouseButton(win, input) == GLFW_PRESS;
-}
 
 #define PROCESS(input, fn1, fn2, fn3)                           \
     do {                                                        \
         constexpr int input_code = GLFW_##input;                \
-        bool curr = input_down(win, input_code);                \
+        bool curr = input_down(app_window, input_code);                \
         bool prev = false;                                      \
         for (auto& k : prev_pressed) {                          \
             if (k == input_code) {                              \
@@ -169,6 +127,77 @@ inline bool input_down(GLFWwindow* win, int input) {
 
 
 
+inline std::string chars_pressed;
+
+inline void character_callback(GLFWwindow* window, unsigned int codepoint)
+{
+    if (!ui_mode) return;
+    
+    say(character_callback);
+    dbg(char(codepoint));
+
+    chars_pressed.push_back((char)codepoint);
+    dbg(chars_pressed);
+
+
+}
+
+inline GLFWwindow* app_window;
+
+// Input state shared by every translation unit that includes this header.
+// Kept in one frame snapshot so the PROCESS macro has previous-frame state.
+inline std::vector<int> pressed, prev_pressed;
+
+inline void nofn() {}
+
+inline bool was_pressed(int key) {
+    return  glfwGetKey(app_window, key) == GLFW_PRESS;
+
+}
+
+
+inline GLFWwindow* make_window() {
+
+    if (!glfwInit()) std::exit(EXIT_FAILURE);
+
+    glfwWindowHint(GLFW_SAMPLES, 8);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 4);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+   
+
+    GLFWwindow* window =
+        glfwCreateWindow(winwidth, winheight, "vizotium", nullptr, nullptr);
+
+    app_window = window;
+
+    if (!window) {
+        glfwTerminate();
+        std::exit(EXIT_FAILURE);
+    }
+
+    glfwMakeContextCurrent(window);
+
+    if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress))) {
+        glfwTerminate();
+        std::exit(EXIT_FAILURE);
+    }
+
+    //glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    glfwSetCursorPosCallback(window, mouse_callback);
+    glfwSetCharCallback(window, character_callback);
+
+    glEnable(GL_MULTISAMPLE);
+
+    // other glEnable function are in the main render loop
+    // not draw function - that makes hard to reason about hte behaviour
+    
+
+    glViewport(0, 0, 1280, 720);
+
+    return window;
+}
 
 
 

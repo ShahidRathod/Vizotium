@@ -1,12 +1,10 @@
 #include "pch.h"
 #include "OpenGLSetup.h"
 #include "Gaussian.h"
-#include <utility>
+
 
 
 # define DEBUG_VAR(x) std::cout << ##x <<" " <<x<<"\n"
-
-//DECLARE_CONSTEXPR_GRID_SZ;
 
 constexpr int grid_sz_sq = grid_sz * grid_sz;
 

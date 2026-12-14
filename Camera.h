@@ -199,27 +199,28 @@ struct Camera {
         for (int i = 0; i < 3; i++) {
             float lo = free_velct[i] > 0.f ? 0.f : -acc_limit;
             float hi = free_velct[i] < 0.f ? 0.f : acc_limit;
-            
+
             bool same_sign =
                 sgn(acc[i]) == sgn(free_velct[i]);
 
 
-           /*std::cout << "same_sign ";
-            DEBUG_VAR(same_sign);
-            */
+            /*std::cout << "same_sign ";
+             DEBUG_VAR(same_sign);
+             */
 
-            float result_velct = free_velct[i] + (1 + (!same_sign)*3) * acc[i];
+            float result_velct = free_velct[i] + (1 + (!same_sign) * 3) * acc[i];
             free_velct[i] = glm::clamp(result_velct, lo, hi);
 
             if (free_velct[i] != 0.f) {
-             
+
                 free_pos += free_velct[i] * dirtn[i];
                 moving = true;
             }
+
         }
+
         return moving;
     }
-
 
     glm::vec3  apply_mouse_rotation(
         glm::vec3 & eye,
@@ -235,7 +236,10 @@ struct Camera {
 
     void calibrate_eye(float x, float y) {
 
-        //if (ui_mode) return;
+
+        // need to always calibreate camera regardless of ui_mode
+        // or else then will sharp jump when we exit ui mode
+
 
         if (!first_update && !ui_mode) {
             dx = (x - mouse_x) / 3;

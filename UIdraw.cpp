@@ -1,17 +1,8 @@
 #include "pch.h"
 
-#include "OpenGLSetup.h"
+//#include "OpenGLSetup.h"
 #include "textrender.h"
 
-#include <vector>
-#include <string>
-#include <utility>
-#include <cstddef>
-#include <stdexcept>
-#include <array>
-#include <initializer_list>
-#include <numeric>
-#include <format>
 
 constexpr int widgets_n = 100;
 
@@ -195,6 +186,7 @@ struct UiBorder {
  
 
     UiBorder(glm::vec2 pos,glm::vec2 corner_, float border) {
+
         corner = corner_;
         border_len = border;
 
@@ -274,7 +266,7 @@ struct Ratio {
         int new_size = values.size() * m;
         std::vector<float> new_vals(new_size);
 
-        for (int i = 0; i < new_size; i++)
+        for (int i = 0; i < new_size; i++) 
         {
             new_vals[i] = values[i % values.size()];
         }
@@ -372,6 +364,21 @@ struct Layout {
 };
 
 
+struct TextField {
+    std::string text;
+    glm::vec4 text_clr;
+    UiQuadData field; // where the text is displayed 
+
+    TextField() {}
+    TextField(
+        UiQuadData recb,
+        std::string str,
+        glm::vec4 t_clr = glm::vec4(1)) {
+
+    }
+};
+
+
 struct Label : UiElement {
 
     std::string text;
@@ -391,7 +398,6 @@ struct Label : UiElement {
 
         dbg(font_height);
     }
-
 
     void draw() {
 
@@ -413,12 +419,14 @@ struct Interactable {
     virtual bool contains_cursor() { return 0; }
     virtual void on_hover_enter() {}
     virtual void exit() {}
+    virtual void out_click() {}
 
     virtual void update_interaction() {
 
+
         is_cursr_in = contains_cursor();
 
-        dbg(is_cursr_in);
+        //dbg(is_cursr_in);
 
         if (is_cursr_in || was_cursr_in) {
 
@@ -435,6 +443,10 @@ struct Interactable {
             if (uistate.click) on_click();
 
         }
+
+        if (!is_cursr_in && uistate.click) 
+            out_click();
+
         was_cursr_in = is_cursr_in;
 
     }
@@ -450,19 +462,23 @@ glm::vec4(0.6f, 0.6f, 1.f, 0.8f);
 
 
 struct Button : Interactable, Label {
-
-    using Label::contains_cursor;
+    
+    glm::vec4 on_color = button_clr_on;
 
     Button() {}
-    
-    template<typename... Args> 
+
+    bool contains_cursor() {
+        return Label::contains_cursor();
+    }
+
+    template<typename... Args>
     Button(Args... args) : Label(args...) {
         changeBorderColor(glm::vec4(0.7, 0.7, 0.7, 1));
     }
 
 
     void on_hover_enter() {
-        Color() = button_clr_on;
+        Color() = on_color;
         changeBorderColor(glm::vec4(1));
     }
 
@@ -472,24 +488,34 @@ struct Button : Interactable, Label {
 
     }
 
-    void on_click() {}
+    void on_click() {
+    }
 
 };
 
+void invert_color(glm::vec4& color) {
+    for (int i = 0; i < 3; i++)
+    {
+        color[i] = 1 - color[i];
+    }
+}
 
-
-
-struct TextInput : Interactable, Label {
+struct TextInput : Button {
 
     glm::vec4 clr_temp;
-    template<typename... Args>
+    bool taking_input = false;
+    inline static int backspace_delay = 50;
 
-    TextInput(Args... args) : Label(args...) {
-        //changeBorderColor(glm::vec4(0));
+    TextInput() {}
+
+    template<typename... Args>
+    TextInput(Args... args) : Button(args...) {
+
+        on_color = glm::vec4(1, 1, 1, 0.8);
+        changeBorderColor(glm::vec4(0));
     }
-    
+
     void on_hover_enter() {
-        say(TextInput enter);
         changeBorderColor(glm::vec4(1));
     }
 
@@ -497,11 +523,55 @@ struct TextInput : Interactable, Label {
         changeBorderColor(glm::vec4(0));
     }
 
-
     void on_click() {
-
+        if (taking_input) return;
+        Button::on_hover_enter();
+        invert_color(text_clr);
+        taking_input = true;
+        dbg(taking_input);
     }
 
+    void out_click() {
+        if (!taking_input) return;
+        Button::exit();
+        invert_color(text_clr);
+        taking_input = false;
+        changeBorderColor(glm::vec4(0));
+        dbg(taking_input);
+    }
+
+    void update_interaction() {
+
+        Button::update_interaction();
+        auto delay = [&]() {
+            backspace_delay--;
+            if (backspace_delay <=0 ) {
+                text.pop_back();
+                backspace_delay = 5;
+            }
+            };
+
+        if (taking_input) {
+
+            if (text.size() != 0) {
+                dbg(backspace_delay);
+                PROCESS(KEY_BACKSPACE,
+
+                    text.pop_back();backspace_delay = 50,
+                    delay(),
+                    backspace_delay = 50);
+            }
+
+            text += chars_pressed;
+            //dbg(taking_input, text, chars_pressed);
+
+            PROCESS(KEY_ESCAPE,
+                out_click();say(KEY_ESC_IN_input),
+                nofn(),
+                nofn());
+        }
+
+    }
 };
 
 struct Slider : Interactable {
@@ -509,8 +579,8 @@ struct Slider : Interactable {
     UiElement back;
     UiQuadData track;
     Button thumb;
-    
-    Label min_l, val_l, max_l;
+
+    TextInput min_l, val_l, max_l;
 
     std::string var_name;
     float val = 0;
@@ -518,7 +588,7 @@ struct Slider : Interactable {
     static constexpr float track_thickness = 5;
     static constexpr float slider_thikness = 10 * track_thickness;
 
-    Slider(std::string name ,glm::vec2 pos_, float len)  {
+    Slider(std::string name, glm::vec2 pos_, float len) {
 
         var_name = name + " : ";
         back = UiElement(UiQuadData{
@@ -543,7 +613,7 @@ struct Slider : Interactable {
         thumb = Button{ button_frame,"" };
 
         Layout labels_layout(
-            Ratio{ 1.f } * 3,
+            Ratio{ 3, 1,3,1,3 },
             Ratio{ 1 },
             base_layout.iterate());
 
@@ -551,9 +621,6 @@ struct Slider : Interactable {
         min_l = Label(labels_layout.iterate(), " < ");
         val_l = Label(labels_layout.iterate(), name + " : ");
         max_l = Label(labels_layout.iterate(), " < ");
-
-
-      
 
 
     }
@@ -599,6 +666,7 @@ struct Slider : Interactable {
 
         thumb.draw();
         val_l.draw();
+
     }
 
 };
@@ -618,19 +686,19 @@ void UI_setup() {
     setup_text_program();
     setup_widgets();
 
-    buttons.emplace_back(
+    /*uttons.emplace_back(
         UiQuadData{
             { 0.f, 0.f },
             { 200.f, 60.f },
             button_clr
         }, "Mouse Here");
+      */ 
 
-
-    sliders.emplace_back(
+    /*sliders.emplace_back(
         "x",
         glm::vec2{ 600, 300 },
         300
-    );
+    );*/
 
     /*UiBorder({10.f, 600.f},
         { 50.f, 50.f },
@@ -638,7 +706,7 @@ void UI_setup() {
 
     UiQuadData d = UiQuadData{ { 200,200 },{ 200,100 },{ 1,0,0,1 } };
 
-    UiQuad q{ d };
+    //UiQuad q{ d }; red patch made for border testing 
 
     constexpr int h = 4;
     constexpr int v = 2;
@@ -672,16 +740,17 @@ void UI_setup() {
     */
 
     input = TextInput(UiQuadData{
-        { 300,300 },
-        { 200,300 },
+        { 0,0 },
+        { 300,50},
         button_clr },
         "text");
 
-    
+
 }
 
 
 void render_ui() {
+
     draw_widgets();
 
     for (auto& b : buttons) {
@@ -692,15 +761,17 @@ void render_ui() {
         s.draw();
     }
 
+    input.draw();
+
 }
 
 
 void update_ui() {
 
-    dbg_iter_multi((float*)&d, 4, 2);
+    /*dbg_iter_multi((float*)&d, 4, 2);
     auto button_data = buttons[0].Data();
     dbg_iter_multi((float*)&button_data, 4, 2);
-
+    */
 
     for (auto& b : buttons) {
         b.update_interaction();

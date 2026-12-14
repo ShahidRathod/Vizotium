@@ -1,10 +1,13 @@
 #pragma once
+
+#include "OpenGLSetup.h"
 #include <cctype>
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
-
 #include "utils.h"
+
+
 
 enum class Relation { ordered, notcoexist, norelation, singular };
 

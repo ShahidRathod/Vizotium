@@ -1,9 +1,4 @@
 #include "pch.h"
-#include <iostream>
-#include <cstdlib>
-
-#include <glad/glad.h>
-#include <GLFW/glfw3.h>
 #include "OpenGLSetup.h"
 
 
@@ -38,13 +33,14 @@ using std::cout, std::cerr;
 ShaderReader<shader_file_sz, max_tags>* reader = nullptr;
 UIState uistate;
 
+
 void update_MVP_n_send(GLuint mvp_location) {
     glm::mat4 mvp = camera.free_look();
     glUniformMatrix4fv(mvp_location, 1, GL_FALSE, glm::value_ptr(mvp));
 }
 
 bool inp;
-bool cam_moving = false;
+bool cam_moving = true;
 bool draw_field_b = true;
 
 void draw_field_sw() {
@@ -53,11 +49,7 @@ void draw_field_sw() {
 
 constexpr float move_v = 0.0002;
 constexpr float v_limit = 0.02;
-
 glm::vec3 acceleration = { 0.f, 0.f, 0.f };
-std::vector<int> pressed, prev_pressed;
-
-void nofn() {}
 
 extern bool ui_mode;
 extern bool stopped;
@@ -80,99 +72,104 @@ void process_input(GLFWwindow* win, Camera& cam) {
     PROCESS(KEY_S, cam.inc_pitch(-2.f), cam.inc_pitch(-2.f), nofn());
     */
 
-    PROCESS(KEY_D,
-        acceleration.z = -move_v;cam_moving = true,
-        acceleration.z = -move_v;cam_moving = true,
-        nofn());
+    if (!ui_mode) {
+
+        PROCESS(KEY_D,
+            acceleration.z = -move_v;cam_moving = true,
+            acceleration.z = -move_v;cam_moving = true,
+            nofn());
 
 
-    PROCESS(KEY_A, 
-        acceleration.z = +move_v;cam_moving = true,
-        acceleration.z = +move_v;cam_moving = true,
-        nofn());
-    PROCESS(KEY_S, 
-        acceleration.x = +move_v;cam_moving = true,
-        acceleration.x = +move_v;cam_moving = true,
-        nofn());
-    PROCESS(KEY_W, 
-        acceleration.x = -move_v;cam_moving = true,
-        acceleration.x = -move_v;cam_moving = true,
-        nofn());
-    PROCESS(KEY_LEFT_ALT, 
-        acceleration.y = -move_v;cam_moving = true,
-        acceleration.y = -move_v;cam_moving = true,
-        nofn());
-    PROCESS(KEY_SPACE, 
-        acceleration.y = +move_v;cam_moving = true,
-        acceleration.y = +move_v;cam_moving = true,
-        nofn());
-    PROCESS(KEY_DOWN, 
-        cam.scale_inc(-0.01f);cam_moving = true,
-        cam.scale_inc(-0.01f);cam_moving = true,
-        nofn());
-    PROCESS(KEY_UP, 
-        cam.scale_inc(0.01f);cam_moving = true,
-        cam.scale_inc(0.01f);cam_moving = true,
-        nofn());
-    PROCESS(KEY_2, 
-        cam.scale_inc(-0.05f);cam_moving = true,
-        cam.scale_inc(-0.05f);cam_moving = true,
-        nofn());
-    PROCESS(KEY_8, 
-        cam.scale_inc(0.05f);cam_moving = true,
-        cam.scale_inc(0.05f);cam_moving = true,
-        nofn());
-    PROCESS(KEY_END, 
-        glfwSetWindowShouldClose(win, true), 
-        nofn(), 
-        nofn());
-    PROCESS(KEY_ENTER,
-        update_rndm_field();
-    clear_all(),
-        nofn(),
-        nofn());
+        PROCESS(KEY_A,
+            acceleration.z = +move_v;cam_moving = true,
+            acceleration.z = +move_v;cam_moving = true,
+            nofn());
+        PROCESS(KEY_S,
+            acceleration.x = +move_v;cam_moving = true,
+            acceleration.x = +move_v;cam_moving = true,
+            nofn());
+        PROCESS(KEY_W,
+            acceleration.x = -move_v;cam_moving = true,
+            acceleration.x = -move_v;cam_moving = true,
+            nofn());
+        PROCESS(KEY_LEFT_ALT,
+            acceleration.y = -move_v;cam_moving = true,
+            acceleration.y = -move_v;cam_moving = true,
+            nofn());
+        PROCESS(KEY_SPACE,
+            acceleration.y = +move_v;cam_moving = true,
+            acceleration.y = +move_v;cam_moving = true,
+            nofn());
+        PROCESS(KEY_DOWN,
+            cam.scale_inc(-0.01f);cam_moving = true,
+            cam.scale_inc(-0.01f);cam_moving = true,
+            nofn());
+        PROCESS(KEY_UP,
+            cam.scale_inc(0.01f);cam_moving = true,
+            cam.scale_inc(0.01f);cam_moving = true,
+            nofn());
+        PROCESS(KEY_2,
+            cam.scale_inc(-0.05f);cam_moving = true,
+            cam.scale_inc(-0.05f);cam_moving = true,
+            nofn());
+        PROCESS(KEY_8,
+            cam.scale_inc(0.05f);cam_moving = true,
+            cam.scale_inc(0.05f);cam_moving = true,
+            nofn());
+        PROCESS(KEY_END,
+            glfwSetWindowShouldClose(win, true),
+            nofn(),
+            nofn());
+        PROCESS(KEY_ENTER,
+            update_rndm_field();
+        clear_all(),
+            nofn(),
+            nofn());
 
-    PROCESS(KEY_LEFT_SHIFT,
-        add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode),
-        add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode);
-    optim_added = true,
-        nofn(),
-        nofn(),
-        nofn());
+        PROCESS(KEY_LEFT_SHIFT,
+            add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode),
+            add_optim_at_cursr(camera.free_pos, camera.free_eye, ui_mode);
+        optim_added = true,
+            nofn(),
+            nofn(),
+            nofn());
 
-    PROCESS(KEY_RIGHT_SHIFT,
-        remove_all_optim(),
-        nofn(),
-        nofn());
-    PROCESS(KEY_UP, 
-        update_all(), 
-        update_all(), 
-        nofn());
-    PROCESS(KEY_LEFT, 
-        reset_all(), 
-        nofn(), 
-        nofn());
-    PROCESS(KEY_K, 
-        draw_field_sw(), 
-        draw_field_sw(), 
-        nofn());
-    PROCESS(KEY_ESCAPE,
+        PROCESS(KEY_RIGHT_SHIFT,
+            remove_all_optim(),
+            nofn(),
+            nofn());
+        PROCESS(KEY_UP,
+            update_all(),
+            update_all(),
+            nofn());
+        PROCESS(KEY_LEFT,
+            reset_all(),
+            nofn(),
+            nofn());
+        PROCESS(KEY_K,
+            draw_field_sw(),
+            draw_field_sw(),
+            nofn());
+
+
+        PROCESS(KEY_BACKSPACE,
+            stopped ^= 1;shot ^= stopped,
+            nofn(),
+            nofn()
+        );
+
+        PROCESS(KEY_RIGHT_ALT,
+            update_all(); shot ^= stopped,
+            nofn(),
+            nofn()
+        );
+    }
+
+  
+    PROCESS(KEY_M,
         ui_mode ^= 1,
         nofn(),
         nofn());
-
-    PROCESS(KEY_BACKSPACE,
-        stopped ^= 1;shot^=stopped,
-        nofn(),
-        nofn()
-    );
-
-    PROCESS(KEY_RIGHT_ALT,
-        update_all(); shot ^= stopped,
-        nofn(),
-        nofn()
-    );
-    
     
     bool click = false;
     bool mouse_on = false;
@@ -182,9 +179,9 @@ void process_input(GLFWwindow* win, Camera& cam) {
         click = false; mouse_on = true,
         mouse_on = false;  click = false);
 
+    
     cam_moving = cam.update_camera(acceleration, v_limit) || cam_moving;
     inp = cam_moving || inp;
-
     camera_close_surface(cam.free_pos);
 
     // Snapshot the current key/mouse state once, after every PROCESS call
@@ -202,6 +199,7 @@ void process_input(GLFWwindow* win, Camera& cam) {
 
     prev_pressed.swap(pressed);
     uistate.update_state(click, mouse_on);
+    chars_pressed.clear();
 
 }
 
@@ -246,6 +244,8 @@ int main() {
     {
         //CLEAR_SCREEN;
 
+      
+
         glClearColor(0.05f, 0.05f, 0.1f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -254,12 +254,17 @@ int main() {
 
         glEnable(GL_DEPTH_TEST);
         
-        
-
-
-
         glEnable(GL_POLYGON_OFFSET_FILL);
+        
+        glfwPollEvents(); 
+        // we need to PollEvents before we draw to get status of camera is 
+        // moving or not .same for ui text input 
 
+        /*PROCESS(KEY_ESCAPE,
+            say(GLFW_KEY_ESCAPE),
+            nofn(),
+            nofn());
+            */
         draw_all(cam_moving);
 
         if (update_optim) update_all();
@@ -284,6 +289,7 @@ int main() {
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
        
         // see the start of loop it depth is enabled and blend is disabeled
+       
 
         if (ui_mode) update_ui();
         render_ui();
@@ -297,11 +303,12 @@ int main() {
         cam_moving = false;
 
         glfwSwapBuffers(window);
-        glfwPollEvents();
+     
         draw_field_b = true;
         process_input(window, camera);
-
         
+        
+
     }
 
     glDeleteProgram(surface_program);
