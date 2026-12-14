@@ -211,11 +211,11 @@ struct UiBorder {
 };
 
 
-struct UiElement : UiQuad, UiBorder {
+struct UIFrame : UiQuad, UiBorder {
     
-    UiElement() {}
+    UIFrame() {}
 
-    UiElement(UiQuadData recb,float border = 1) :
+    UIFrame(UiQuadData recb,float border = 1) :
         UiBorder(recb.pos, recb.edges, border),
         UiQuad(recb) {
     }
@@ -366,23 +366,32 @@ struct Layout {
 
 struct TextField {
     std::string text;
-    glm::vec4 text_clr;
+    glm::vec4 text_clr = glm::vec4(1);
     UiQuadData field; // where the text is displayed 
 
     TextField() {}
     TextField(
         UiQuadData recb,
         std::string str,
-        glm::vec4 t_clr = glm::vec4(1)) {
+        glm::vec4 t_clr = glm::vec4(1)) :
+        text(str),
+        text_clr(t_clr),
+        field(recb) {
+    }
 
+    // Text is rendered independently of any box. A TextField can therefore
+    // be drawn on its own when a box is already present around it.
+    void draw() {
+        RenderText(text, field.pos, field.edges, text_clr);
+    }
+
+    void ChangePos(glm::vec2 pos) {
+        field.pos = pos;
     }
 };
 
 
-struct Label : UiElement {
-
-    std::string text;
-    glm::vec4 text_clr;
+struct Label : UIFrame, TextField {
 
     Label() {}
 
@@ -391,19 +400,20 @@ struct Label : UiElement {
         std::string str,
         glm::vec4 t_clr = glm::vec4(1)
     ) :
-        UiElement(recb),
-        text(str),
-        text_clr(t_clr) {
-
+        UIFrame(recb),
+        TextField(recb, str, t_clr) {
 
         dbg(font_height);
     }
 
     void draw() {
-
-        RenderText(text, Pos(), Edges(), text_clr);
+        TextField::draw();
     }
 
+    void ChangePos(glm::vec2 pos) {
+        UIFrame::ChangePos(pos);
+        TextField::ChangePos(pos);
+    }
 
 };
 
@@ -570,13 +580,12 @@ struct TextInput : Button {
                 nofn(),
                 nofn());
         }
-
     }
 };
 
 struct Slider : Interactable {
 
-    UiElement back;
+    UIFrame back;
     UiQuadData track;
     Button thumb;
 
@@ -591,7 +600,7 @@ struct Slider : Interactable {
     Slider(std::string name, glm::vec2 pos_, float len) {
 
         var_name = name + " : ";
-        back = UiElement(UiQuadData{
+        back = UIFrame(UiQuadData{
             pos_,
             { len, slider_thikness },
             button_clr }
