@@ -9,6 +9,9 @@ build/
 *.VC.db
 *.VC.VC.opendb
 *.log
+*.user
+*.TMP
+*.tmp
 
 # vcpkg (VERY IMPORTANT)
 vcpkg_installed/

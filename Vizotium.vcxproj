@@ -174,6 +174,7 @@
     <ClCompile Include="SurfaceSetup.cpp" />
     <ClCompile Include="test.cpp" />
     <ClCompile Include="UIdraw.cpp" />
+    <ClCompile Include="UIrender.cpp" />
     <ClCompile Include="Vizotium.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -182,13 +183,15 @@
     <ClInclude Include="Gaussian.h" />
     <ClInclude Include="glbuffers.h" />
     <ClInclude Include="grid.h" />
+    <ClInclude Include="Layout.h" />
     <ClInclude Include="OpenGLSetup.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="parser_errors.h" />
     <ClInclude Include="ShaderLoader.h" />
-    <ClInclude Include="Shapes.h" />
     <ClInclude Include="Surface.h" />
     <ClInclude Include="textrender.h" />
+    <ClInclude Include="UIElements.h" />
+    <ClInclude Include="UIrender.h" />
     <ClInclude Include="utils.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
