@@ -1,0 +1,139 @@
+#pragma once
+
+#include "UIrender.h"
+
+
+struct Ratio {
+    std::vector <float> values;
+
+    void normalize() {
+        float sum = std::accumulate(values.begin(), values.end(), 0.f);
+        for (auto& i : values) i /= sum;
+    }
+
+    Ratio(std::vector<float> v) {
+        values = v;
+        normalize();
+    }
+
+
+    Ratio(std::initializer_list<float> v) {
+        values = v;
+        normalize();
+    }
+
+    float& operator[](size_t i) { return values[i]; }
+
+
+    Ratio(Ratio& r) {
+        values = r.values;
+    }
+
+
+    Ratio(Ratio&& r) {
+        values = std::move(r.values);
+    }
+
+
+    Ratio operator* (int m) {
+
+
+        int new_size = values.size() * m;
+        std::vector<float> new_vals(new_size);
+
+        for (int i = 0; i < new_size; i++)
+        {
+            new_vals[i] = values[i % values.size()];
+        }
+
+        dbg_iter(new_vals, new_size);
+
+        return Ratio{ new_vals };
+    }
+};
+
+
+struct Layout {
+
+    Ratio hori, verti;
+    UiQuadData currnt_quad;
+    UiQuadData parent_quad;
+
+    int h_sz, v_sz, currnt_indx = 0;
+    bool first_iter = true;
+
+
+    void reset() {
+        first_iter = true;
+        currnt_quad.pos = parent_quad.pos;
+        currnt_indx = 0;
+    }
+
+    Layout(Ratio h, Ratio v, UiQuadData p_quad) :
+        hori(h),
+        verti(v),
+        parent_quad(p_quad)
+    {
+        h_sz = hori.values.size();
+        v_sz = verti.values.size();
+        reset();
+    }
+
+    Layout(std::initializer_list<float> h,
+        std::initializer_list<float> v,
+        UiQuadData p_quad
+    ) :
+        hori(h),
+        verti(v),
+        parent_quad(p_quad)
+    {
+        h_sz = hori.values.size();
+        v_sz = verti.values.size();
+        reset();
+    }
+
+
+    UiQuadData iterate() {
+
+        if (first_iter) {
+            currnt_quad.edges =
+                parent_quad.edges *
+                glm::vec2(hori[currnt_indx], verti[currnt_indx]);
+            first_iter = false;
+        }
+        else {
+
+            auto shift_currnt = [&](int k, int indx) {
+
+                currnt_quad.pos[k] += currnt_quad.edges[k];
+                currnt_quad.edges[k] =
+                    (k ? verti : hori)[indx] * parent_quad.edges[k];
+
+                };
+
+
+            shift_currnt(0, currnt_indx % h_sz);
+
+            if (currnt_indx % h_sz == 0) {
+                currnt_quad.pos.x = parent_quad.pos.x;
+                shift_currnt(1, currnt_indx % v_sz);
+            }
+
+        }
+
+        currnt_indx++;
+        currnt_indx %= (h_sz * v_sz);
+        return currnt_quad;
+    }
+
+    UiQuadData iterate_n(int n) {
+        for (int i = 0; i < n; i++) iterate();
+        return currnt_quad;
+    }
+
+    UiQuadData get_to(int i, int j) {
+        reset();
+        return iterate_n(i + j * h_sz + 1);
+    }
+
+};

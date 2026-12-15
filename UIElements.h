@@ -1,0 +1,514 @@
+#pragma once
+
+#include <charconv>
+
+#include "UIrender.h"
+#include "Layout.h"
+#include "textrender.h"
+
+
+struct TextField {
+    std::string text;
+    glm::vec4 text_clr = glm::vec4(1);
+    UiQuadData field; // where the text is displayed
+
+    TextField() {}
+    TextField(
+        UiQuadData recb,
+        std::string str,
+        glm::vec4 t_clr = glm::vec4(1)) :
+        text(str),
+        text_clr(t_clr),
+        field(recb) {
+    }
+
+    void draw() {
+        RenderText(text, field.pos, field.edges, text_clr);
+    }
+
+    void ChangePos(glm::vec2 pos) {
+        field.pos = pos;
+    }
+};
+
+
+struct Label : UIFrame, TextField {
+
+    Label() {}
+
+    Label(
+        UiQuadData recb,
+        std::string str,
+        glm::vec4 t_clr = glm::vec4(1)
+    ) :
+        UIFrame(recb),
+        TextField(recb, str, t_clr) {
+
+        dbg(font_height);
+    }
+
+    void draw() {
+        TextField::draw();
+    }
+
+    void ChangePos(glm::vec2 pos) {
+        UIFrame::ChangePos(pos);
+        TextField::ChangePos(pos);
+    }
+
+};
+
+
+struct Interactable {
+
+    bool was_cursr_in = false;
+    bool is_cursr_in = false;
+
+    virtual void on_interaction() {}
+    virtual void on_click() {}
+    virtual void on_release() {}
+    virtual bool contains_cursor() { return 0; }
+    virtual void on_hover_enter() {}
+    virtual void exit() {}
+    virtual void out_click() {}
+
+    virtual void update_interaction() {
+
+
+        is_cursr_in = contains_cursor();
+
+        //dbg(is_cursr_in);
+
+        if (is_cursr_in || was_cursr_in) {
+
+            on_interaction();
+
+            if (!was_cursr_in && is_cursr_in) {
+                on_hover_enter();
+            }
+
+            else if (was_cursr_in && !is_cursr_in) {
+                exit();
+            }
+
+            if (uistate.click) on_click();
+
+        }
+
+        if (!is_cursr_in && uistate.click)
+            out_click();
+
+        was_cursr_in = is_cursr_in;
+
+    }
+
+};
+
+
+constexpr glm::vec4 button_clr =
+glm::vec4(0.2f, 0.6f, 1.f, 0.8f);
+
+constexpr glm::vec4 button_clr_on =
+glm::vec4(0.6f, 0.6f, 1.f, 0.8f);
+
+
+struct Button : Interactable, Label {
+
+    glm::vec4 on_color = button_clr_on;
+    glm::vec4 off_color = button_clr;
+    glm::vec4 border_on_clr = glm::vec4(1);
+    glm::vec4 border_off_clr = glm::vec4(0.7, 0.7, 0.7, 1);
+
+
+
+    Button() {}
+
+    bool contains_cursor() {
+        return Label::contains_cursor();
+    }
+
+    template<typename... Args>
+    Button(Args... args) : Label(args...) {
+
+    }
+
+
+    void on_hover_enter() {
+        Color() = on_color;
+        changeBorderColor(border_on_clr);
+    }
+
+    void exit() {
+        Color() = off_color;
+        changeBorderColor(border_off_clr);
+
+    }
+
+    void on_click() {}
+
+};
+
+
+inline void invert_color(glm::vec4& color) {
+    for (int i = 0; i < 3; i++)
+    {
+        color[i] = 1 - color[i];
+    }
+}
+
+
+struct TextInput : Button {
+
+    glm::vec4 clr_temp;
+    bool taking_input = false;
+    std::string prev_text;
+    inline static int backspace_delay = 50;
+   
+    bool has_changed = false;
+
+    TextInput() {
+
+    }
+
+    void revert() {
+        text = prev_text;
+        has_changed = false;
+    }
+
+    template<typename... Args>
+    TextInput(Args... args) : Button(args...) {
+        prev_text = text;
+    }
+
+
+    void enter_input() {
+        invert_color(text_clr);
+        Color() = glm::vec4(1);
+        taking_input = true;
+    }
+
+    void exit_input() {
+        if (is_cursr_in)
+            on_hover_enter();
+        else
+            exit();
+        invert_color(text_clr);
+        taking_input = false;
+        has_changed = true;
+    }
+
+
+    void on_click() {
+        if (taking_input) return;
+        Button::on_hover_enter();
+        enter_input();
+        dbg(taking_input);
+    }
+
+    void out_click() {        
+        if (!taking_input) return;
+        Button::exit();
+        exit_input();
+    }
+
+
+
+    void update_interaction() {
+        has_changed = false;
+
+        Button::update_interaction();
+        auto delay = [&]() {
+            backspace_delay--;
+            if (backspace_delay <= 0) {
+                text.pop_back();
+                backspace_delay = 5;
+            }
+            };
+
+        if (taking_input) {
+
+            if (text.size() != 0) {
+                dbg(backspace_delay);
+                PROCESS(KEY_BACKSPACE,
+
+                    text.pop_back(); backspace_delay = 50,
+                    delay(),
+                    backspace_delay = 50);
+            }
+
+            text += chars_pressed;
+            //dbg(taking_input, text, chars_pressed);
+
+            PROCESS(KEY_ESCAPE,
+                out_click(); revert(),
+                nofn(),
+                nofn());
+
+            PROCESS(KEY_ENTER,
+                exit_input();,
+                nofn(),
+                nofn());
+        }
+
+    }
+};
+
+
+inline bool parse_float_full(const std::string& str, float& out) {
+    if (str.empty()) return false;
+
+    const char* begin = str.data();
+    const char* end = begin + str.size();
+
+    float value = 0.f;
+    auto [ptr, ec] = std::from_chars(begin, end, value);
+
+    if (ec != std::errc{} || ptr != end) return false;
+
+    out = value;
+    return true;
+}
+
+
+struct NumInputs : TextInput {
+
+    float value = 0.f;
+    float prev_val = 0.f;
+
+    NumInputs() {
+
+    }
+
+    template<typename... Args>
+    NumInputs(Args... args) : TextInput(args...) {
+        value = std::stof(text);
+    }
+
+    void revert() {
+        TextInput::revert();
+        parse_float_full(text, value);
+    }
+
+    void on_click() {
+        if (taking_input) return;
+        prev_text = text;
+        TextInput::on_click();
+    }
+
+
+    void change_value(float v) {
+        
+        text = std::format("{:.4f}", v);
+        value = v;
+    }
+
+    void change_value(std::string val) {
+
+        text = val;
+        float parsed = 0.f;
+        if (parse_float_full(text, parsed))
+            value = parsed;
+        else
+            text = prev_text;
+
+
+    }
+    
+    void update_interaction() {
+        TextInput::update_interaction();
+        if (has_changed) change_value(text);
+    }
+
+
+    void out_click() {
+        if (!taking_input) return;
+        change_value(text);
+        TextInput::out_click();
+    }
+
+};
+
+
+float inverse_lerp(float val, float min_bound, float max_bound) {
+    return (val - min_bound) / (max_bound - min_bound);
+}
+
+float remap(float start, float end, float min_bound, float max_bound, float val){
+    return start + (end - start) * inverse_lerp(val, min_bound, max_bound);
+}
+
+
+struct Slider : Interactable {
+
+    UIFrame back;
+    UiQuadData track;
+    Button thumb;
+
+    NumInputs min_l, val_l, max_l;
+    TextField min_sep, max_sep;
+
+    std::string var_name;
+    float val = 0;
+
+    static constexpr float track_thickness = 5;
+    static constexpr float slider_thikness = 10 * track_thickness;
+    bool sliding = false;
+
+    float x_min, x_max;
+
+    Slider(std::string name, glm::vec2 pos_, float len) {
+
+        var_name = name + " : ";
+        back = UIFrame(UiQuadData{
+            pos_,
+            { len, slider_thikness },
+            button_clr }
+            );
+
+        float thumb_size = 4;
+
+        Layout base_layout(
+            Ratio{ 1 },
+            Ratio{ 1,1.5 },
+            back.Data()
+        );
+
+        track = base_layout.iterate();
+
+        UiQuadData button_frame = track;
+        button_frame.edges.x = button_frame.edges.y;
+
+        thumb = Button{ button_frame,"" };
+
+        Layout labels_layout(
+            Ratio{ 3, 1,3,1,3 },
+            Ratio{ 1 },
+            base_layout.iterate());
+
+
+
+        auto input_color= [&](NumInputs& inp) {
+            inp.off_color = inp.border_off_clr = glm::vec4(0);
+            inp.changeBorderColor(glm::vec4(0));
+            };
+
+        
+
+        min_l = NumInputs(labels_layout.iterate(), "0");
+        min_sep = TextField(labels_layout.iterate(), "<");
+        val_l = NumInputs(labels_layout.iterate(), "0");
+        max_sep = TextField(labels_layout.iterate(), "<");
+        max_l = NumInputs(labels_layout.iterate(), "1");
+
+       
+        input_color(min_l);
+        input_color(max_l);
+        input_color(val_l);
+
+        float thumb_x = thumb.Edges().x;
+        x_min = track.pos.x;
+        x_max = x_min + track.edges.x - thumb_x;
+    }
+
+    void on_hover_enter() {
+        thumb.on_hover_enter();
+    }
+
+    void exit() {
+        thumb.exit();
+    }
+
+    bool contains_cursor() {
+
+        dbg(thumb.contains_cursor(), track.contains_cursor());
+
+        sliding = (thumb.contains_cursor() || track.contains_cursor()) ||
+            (was_cursr_in && uistate.mouse_on);
+
+        return sliding;
+
+    }
+
+
+
+    void update_thumb_pos() {
+
+        glm::vec2 new_pos = thumb.Pos();
+        new_pos.x =
+            remap(x_min, x_max, min_l.value, max_l.value, val_l.value);
+
+        thumb.ChangePos(new_pos);
+    }
+
+    void on_interaction() {
+
+        if (was_cursr_in && is_cursr_in && uistate.mouse_on) {
+
+            float thumb_x = thumb.Edges().x;
+
+            glm::vec2 new_pos = thumb.Pos();
+            new_pos.x = glm::clamp(uistate.mouse_pos.x - thumb_x / 2, x_min, x_max);
+            thumb.ChangePos(new_pos);
+
+            val = remap(min_l.value, max_l.value, x_min, x_max, new_pos.x);
+            val_l.change_value(val);
+
+            dbg(val);
+
+        }
+    }
+
+    void update_interaction() {
+
+       
+
+        auto bound_check = [&](
+            NumInputs& small,
+            NumInputs& large, bool condi = true) {
+
+                if ((small.has_changed || large.has_changed)
+                    && small.value >= large.value && condi) {
+
+                    (small.has_changed ? small : large).revert();
+                }
+            };
+
+
+        min_l.update_interaction();
+        max_l.update_interaction();
+        val_l.update_interaction();
+        
+        bound_check(min_l, max_l);
+
+        bound_check(val_l, max_l, val_l.value != max_l.value);
+        bound_check(min_l, val_l, val_l.value != min_l.value);
+
+
+        if (min_l.has_changed ||
+            max_l.has_changed ||
+            val_l.has_changed) {
+
+            dbg(min_l.has_changed,
+                max_l.has_changed,
+                val_l.has_changed);
+
+            update_thumb_pos();
+        }
+
+        Interactable::update_interaction();
+    }
+
+    void draw() {
+
+        thumb.draw();
+
+        min_sep.draw();
+        val_l.draw();
+        max_sep.draw();
+
+        min_l.draw();
+        max_l.draw();
+
+    }
+
+};
