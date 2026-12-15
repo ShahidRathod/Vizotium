@@ -5,6 +5,8 @@
 
 struct Ratio {
     std::vector <float> values;
+    
+    Ratio() {}
 
     void normalize() {
         float sum = std::accumulate(values.begin(), values.end(), 0.f);
@@ -58,6 +60,8 @@ struct Layout {
     Ratio hori, verti;
     UiQuadData currnt_quad;
     UiQuadData parent_quad;
+
+    Layout() {}
 
     int h_sz, v_sz, currnt_indx = 0;
     bool first_iter = true;

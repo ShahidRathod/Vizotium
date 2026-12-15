@@ -56,3 +56,25 @@
 // ---------------------------------------------------------------------------
 #include "debug.h"
 #include "ShaderLoader.h"
+
+
+enum class OptimizerType : int {
+	Plain, Adam, Rms, AdaGrad, Momentum, COUNT
+};
+
+#define OptimizerTypeCase(optim) case (OptimizerType::optim) : return std::string(#optim);break;
+
+inline std::string give_optimizer_string(OptimizerType type) {
+	switch (type)
+	{
+		OptimizerTypeCase(Plain)
+			OptimizerTypeCase(Adam)
+			OptimizerTypeCase(Rms)
+			OptimizerTypeCase(AdaGrad)
+			OptimizerTypeCase(Momentum)
+
+	default:
+		break;
+	}
+	return "";
+}

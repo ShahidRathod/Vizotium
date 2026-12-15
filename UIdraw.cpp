@@ -4,6 +4,7 @@
 
 std::vector<Button> buttons;
 std::vector<Slider> sliders;
+std::vector<OptimizerPanel> optimizer_panels;
 
 TextInput input;
 
@@ -29,6 +30,12 @@ void UI_setup() {
         "x",
         glm::vec2{ 600, 300 },
         300
+    );
+
+    optimizer_panels.emplace_back(
+        glm::vec3{ 950, 100, 0 },
+        40.f,
+        OptimizerType::Plain
     );
 
       /*UiBorder({10.f, 600.f},
@@ -81,6 +88,10 @@ void render_ui() {
         s.draw();
     }
 
+    for (auto& p : optimizer_panels) {
+        p.draw();
+    }
+
     input.draw();
 }
 
@@ -99,6 +110,10 @@ void update_ui() {
 
         dbg_iter(s.back.Color(), 4);
         s.update_interaction();
+    }
+
+    for (auto& p : optimizer_panels) {
+        p.update_interaction();
     }
 
     input.update_interaction();

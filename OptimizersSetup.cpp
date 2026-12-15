@@ -8,9 +8,6 @@ void update_MVP_n_send(GLuint loc);
 
 extern ComplexNoise<grid_pow> noise;
 
-enum class OptimizerType : int {
-	Plain, Adam, Rms, AdaGrad, Momentum, COUNT
-};
 
 enum class Color :int { Red, Green, blue };
 

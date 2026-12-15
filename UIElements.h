@@ -182,21 +182,26 @@ struct TextInput : Button {
 
 
     void enter_input() {
+        taking_input = true;
         invert_color(text_clr);
         Color() = glm::vec4(1);
-        taking_input = true;
     }
 
     void exit_input() {
+        taking_input = false;
+        has_changed = true;
         if (is_cursr_in)
             on_hover_enter();
         else
             exit();
         invert_color(text_clr);
-        taking_input = false;
-        has_changed = true;
+       
     }
-
+    
+    void exit() {
+        if (taking_input) return;
+        Button::exit();
+    }
 
     void on_click() {
         if (taking_input) return;
@@ -511,4 +516,89 @@ struct Slider : Interactable {
 
     }
 
+};
+
+
+
+struct OptimizerPanel {
+    UIFrame frame;
+    TextInput name;
+    std::vector<Button> varibles;
+    std::vector <TextField> texts;
+    Button play, stop, reset, exit;
+    OptimizerType type;
+    OptimizerPanel(glm::vec3 pos, float height,OptimizerType t) {
+
+        type = t;
+        glm::vec2 frame_edge(height, 7 * height);
+
+        UiQuadData frame_quad(pos, frame_edge, button_clr);
+
+        frame = UIFrame(frame_quad);
+        
+        Layout base_layout{
+            Ratio{ 1 },
+            Ratio{ 1,5,1 },
+            frame_quad
+        };
+
+
+        name = TextInput(
+            base_layout.iterate(),
+            give_optimizer_string(type));
+        
+        base_layout.iterate();
+
+
+        Layout button_layout{
+           Ratio{ 1,1 },
+           Ratio{ 1,1 },
+           base_layout.iterate()
+        };
+
+        auto make_button = [&](std::string name) {
+            return  Button{ button_layout.iterate(), name };
+            };
+
+        play = make_button("play");
+        stop = make_button("stop");
+        reset = make_button("reset");
+        exit = make_button("exit");
+
+
+    }
+
+    void update_interaction() {
+        name.update_interaction();
+        for (auto& b : varibles) b.update_interaction();
+        play.update_interaction();
+        stop.update_interaction();
+        reset.update_interaction();
+        exit.update_interaction();
+    }
+
+    void draw() {
+        name.draw();
+        for (auto& b : varibles) b.draw();
+        for (auto& t : texts) t.draw();
+        play.draw();
+        stop.draw();
+        reset.draw();
+        exit.draw();
+    }
+
+};
+
+
+
+struct DropDown {
+    UIFrame frame;
+    TextInput input;
+    Layout layout;
+
+    std::vector <OptimizerPanel> options;
+
+    DropDown() {
+
+    }
 };
