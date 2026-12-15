@@ -218,7 +218,6 @@ int main() {
 
     framebuffer_size_callback(window, winwidth, winheight);
 
-
     GLuint surface_program = surface_setup();
     grid_setup();
     optimizer_setup();

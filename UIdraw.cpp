@@ -33,8 +33,8 @@ void UI_setup() {
     );
 
     optimizer_panels.emplace_back(
-        glm::vec3{ 950, 100, 0 },
-        40.f,
+        glm::vec3{ 200, 100, 0 },
+        60,
         OptimizerType::Plain
     );
 

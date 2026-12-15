@@ -38,6 +38,34 @@ void init_font_face() {
     font_height = face->size->metrics.height / 64;
 }
 
+
+
+void generate_texture(
+    GLuint& texture, 
+    unsigned char* data,
+    int width,
+    int rows,
+    GLuint channel) {
+   
+    glGenTextures(1, &texture);
+
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, texture);
+
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RED, width,
+        rows, 0, channel, GL_UNSIGNED_BYTE,
+        data);
+
+    // set texture options
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    //int width, height, nrChannels;
+}
+
+
 void init_character_textures() {
 
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1); // disable byte-alignment restriction
@@ -49,32 +77,31 @@ void init_character_textures() {
             continue;
         }
 
+
+        int width = face->glyph->bitmap.width;
+        int rows = face->glyph->bitmap.rows;
+        unsigned char* data = face->glyph->bitmap.buffer;
+
         // generate texture
+
         unsigned int texture;
-        glGenTextures(1, &texture);
+        
+        generate_texture(texture, data, width, rows, GL_RED);
 
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, texture);
-
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RED, face->glyph->bitmap.width,
-            face->glyph->bitmap.rows, 0, GL_RED, GL_UNSIGNED_BYTE,
-            face->glyph->bitmap.buffer);
-
-        // set texture options
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         // now store character for later use
 
         Character character = {
             texture,
-            glm::ivec2(face->glyph->bitmap.width, face->glyph->bitmap.rows),
+            glm::ivec2(width, rows),
             glm::ivec2(face->glyph->bitmap_left, face->glyph->bitmap_top),
             face->glyph->advance.x };
 
         Characters.insert(std::pair<char, Character>(c, character));
+
     }
+
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+
 }
 
 GLuint text_program;
@@ -130,18 +157,40 @@ int render_len(std::string str) {
     return len;
 }
 
+
+void draw_texture(glm::vec2 pos,glm::vec2 edges,GLuint tex) {
+
+    const glm::vec2 tl = pos + glm::vec2(0, edges.y);
+    const glm::vec2 br = pos + edges;
+    const glm::vec2 tr = pos + glm::vec2(edges.x, 0);
+
+    glm::vec4 vertices[6] = {
+        { tl, 0, 0 },
+        { pos, 0, 1 },
+        { tr, 1, 1 },
+        { tl, 0, 0 },
+        { tr, 1, 1 },
+        { br, 1, 0 }
+    };
+
+    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
+
+    // dbg_iter_multi((float*)quad_vbo.data, 4 * 6, 4);
+    // character we want to render
+
+    glBindTexture(GL_TEXTURE_2D, tex);
+
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+}
+
+
 void RenderText(std::string text, glm::vec2 pos, glm::vec2 edge,
     glm::vec3 color) {
 
     quad_vbo.bind();
 
     // dbg(text);
-    glUseProgram(text_program);
-
-    glUniform3fv(text_colorLoc, 1, glm::value_ptr(color));
-    glUniform1i(font_textureLoc, 0);
-    glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projec));
-
+   
     projec = glm::ortho(0.0f, winwidth, 0.0f, winheight);
 
     glm::vec2 tpos = pos + edge / 10.f;
@@ -157,6 +206,12 @@ void RenderText(std::string text, glm::vec2 pos, glm::vec2 edge,
     }
 
     tpos = pos + edge / 2.f - glm::vec2(len, font_height * scale / 2) / 2.f;
+    
+    glUseProgram(text_program);
+
+    glUniform3fv(text_colorLoc, 1, glm::value_ptr(color));
+    glUniform1i(font_textureLoc, 0);
+    glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projec));
 
     glActiveTexture(GL_TEXTURE0);
     glBindVertexArray(text_vao);
@@ -173,28 +228,18 @@ void RenderText(std::string text, glm::vec2 pos, glm::vec2 edge,
 
         float w = ch.Size.x * scale;
         float h = ch.Size.y * scale;
+
         // update VBO for each character
-
-        glm::vec4 vertices[6] = {
-            { xpos, ypos + h, 0.0f, 0.0f },{ xpos, ypos, 0.0f, 1.0f },
-            { xpos + w, ypos, 1.0f, 1.0f },
-
-            { xpos, ypos + h, 0.0f, 0.0f },{ xpos + w, ypos, 1.0f, 1.0f },
-            { xpos + w, ypos + h, 1.0f, 0.0f } };
-
         // dbg_iter_multi((float*)(&vertices), 4 * 6, 4);
         // memcpy(quad_vbo.data, vertices, 6 * sizeof(glm::vec4));
+        
 
-        glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
+        draw_texture(glm::vec2(xpos, ypos), glm::vec2(w, h), ch.TextureID);
 
-        // dbg_iter_multi((float*)quad_vbo.data, 4 * 6, 4);
-
-        // character we want to render
-        glBindTexture(GL_TEXTURE_2D, ch.TextureID);
-
-        glDrawArrays(GL_TRIANGLES, 0, 6);
         // now advance cursors for next glyph (note that advance is number of
         // 1/64 pixels)
+
+
         tpos.x += (ch.Advance >> 6) *
             scale; // bitshift by 6 to get value in pixels (2^6 = 64)
         // x += 50;

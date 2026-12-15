@@ -6,6 +6,9 @@
 #include "Layout.h"
 #include "textrender.h"
 
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
+
 
 struct TextField {
     std::string text;
@@ -146,6 +149,50 @@ struct Button : Interactable, Label {
 
     void on_click() {}
 
+};
+
+
+struct ImgButton : Button {
+    
+    GLuint tex;
+    int width, height, channels;
+   
+    ImgButton() {}
+
+    template <typename... Args>
+    ImgButton(Args... args): Button(args...) {
+
+        unsigned char* rgba_data = stbi_load(
+            text.c_str(),
+            &width,
+            &height,
+            &channels,
+            0);
+
+        dbg(channels);
+
+        if (!rgba_data)
+            std::cout << RED << "Failed to load image\n" << RESET;
+
+        std::vector<unsigned char> a_data(width * height);
+
+        
+        //dbg_iter_multi(rgba_data, width * height, width);
+
+        for (int i = 0; i < width*height; i++)
+        {
+            //dbg(width, height);
+            //dbg(i / width);
+            a_data[i] = rgba_data[4 * i + 3];
+        }
+
+        generate_texture(tex, a_data.data(), width, height, GL_RED);
+        stbi_image_free(rgba_data);
+    }
+
+    void draw() {
+        draw_texture(Pos(), Edges(), tex);
+    }
 };
 
 
@@ -525,20 +572,20 @@ struct OptimizerPanel {
     TextInput name;
     std::vector<Button> varibles;
     std::vector <TextField> texts;
-    Button play, stop, reset, exit;
+    ImgButton play, stop, reset, exit;
     OptimizerType type;
     OptimizerPanel(glm::vec3 pos, float height,OptimizerType t) {
 
         type = t;
-        glm::vec2 frame_edge(height, 7 * height);
+        glm::vec2 frame_edge(7 * height, height);
 
         UiQuadData frame_quad(pos, frame_edge, button_clr);
 
         frame = UIFrame(frame_quad);
         
         Layout base_layout{
-            Ratio{ 1 },
             Ratio{ 1,5,1 },
+            Ratio{ 1 },
             frame_quad
         };
 
@@ -557,13 +604,13 @@ struct OptimizerPanel {
         };
 
         auto make_button = [&](std::string name) {
-            return  Button{ button_layout.iterate(), name };
+            return  ImgButton{ button_layout.iterate(), name };
             };
 
-        play = make_button("play");
-        stop = make_button("stop");
-        reset = make_button("reset");
-        exit = make_button("exit");
+        play = make_button(R"(button textures\play.png)");
+        stop = make_button(R"(button textures\stop.png)");
+        reset = make_button(R"(button textures\reset.png)");
+        exit = make_button(R"(button textures\exit.png)");
 
 
     }
