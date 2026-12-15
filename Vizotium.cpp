@@ -242,7 +242,7 @@ int main() {
 
     while (!glfwWindowShouldClose(window))
     {
-        //CLEAR_SCREEN;
+        CLEAR_SCREEN;
 
       
 

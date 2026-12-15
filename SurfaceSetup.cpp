@@ -326,7 +326,6 @@ void draw_grid(bool cam_moving) {
         update_MVP_n_send(grid_mvpLoc);
     }
 
-
     glDrawArraysInstanced(
         GL_TRIANGLE_STRIP,
         0,
