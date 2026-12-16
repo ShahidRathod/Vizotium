@@ -401,12 +401,9 @@ struct Track : Interactable {
     Track(UiQuadData track_quad) {
 
         track = track_quad;
-
         UiQuadData button_frame = track;
         button_frame.edges.x = button_frame.edges.y;
-
         thumb = Button{ button_frame, "" };
-
         x_min = track.pos.x;
         x_max = x_min + track.edges.x - thumb.Edges().x;
     }
@@ -421,9 +418,12 @@ struct Track : Interactable {
 
     bool contains_cursor() {
 
-        dbg(thumb.contains_cursor(), track.contains_cursor());
+        bool in_thumb = thumb.contains_cursor();
+        bool in_track = track.contains_cursor();
 
-        sliding = (thumb.contains_cursor() || track.contains_cursor()) ||
+        dbg(in_thumb, in_track);
+
+        sliding = (in_thumb || in_track) ||
             (was_cursr_in && uistate.mouse_on);
 
         return sliding;
@@ -431,7 +431,7 @@ struct Track : Interactable {
 
     void on_interaction() {
 
-        if (was_cursr_in && is_cursr_in && uistate.mouse_on) {
+        if (sliding && uistate.mouse_on) {
 
             float thumb_x = thumb.Edges().x;
 
@@ -480,8 +480,6 @@ struct Slider : Interactable {
             { len, slider_thikness },
             button_clr }
             );
-
-        float thumb_size = 4;
 
         Layout base_layout(
             Ratio{ 1 },
@@ -559,7 +557,7 @@ struct Slider : Interactable {
 
         bar.update_interaction();
 
-        if (bar.was_cursr_in && bar.is_cursr_in && uistate.mouse_on) {
+        if (bar.sliding) {
 
             val = remap(min_l.value, max_l.value,
                 bar.x_min, bar.x_max, bar.thumb.Pos().x);
