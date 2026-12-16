@@ -389,12 +389,18 @@ float remap(float start, float end, float min_bound, float max_bound, float val)
     return start + (end - start) * inverse_lerp(val, min_bound, max_bound);
 }
 
+struct Track {
+
+    UiQuadData track;
+    Button thumb;
+
+
+};
 
 struct Slider : Interactable {
 
     UIFrame back;
-    UiQuadData track;
-    Button thumb;
+    Track bar;
 
     NumInputs min_l, val_l, max_l;
     TextField min_sep, max_sep;
@@ -425,12 +431,12 @@ struct Slider : Interactable {
             back.Data()
         );
 
-        track = base_layout.iterate();
+        bar.track = base_layout.iterate();
 
-        UiQuadData button_frame = track;
+        UiQuadData button_frame = bar.track;
         button_frame.edges.x = button_frame.edges.y;
 
-        thumb = Button{ button_frame,"" };
+        bar.thumb = Button{ button_frame,"" };
 
         Layout labels_layout(
             Ratio{ 3, 1,3,1,3 },
@@ -457,24 +463,24 @@ struct Slider : Interactable {
         input_color(max_l);
         input_color(val_l);
 
-        float thumb_x = thumb.Edges().x;
-        x_min = track.pos.x;
-        x_max = x_min + track.edges.x - thumb_x;
+        float thumb_x = bar.thumb.Edges().x;
+        x_min = bar.track.pos.x;
+        x_max = x_min + bar.track.edges.x - thumb_x;
     }
 
     void on_hover_enter() {
-        thumb.on_hover_enter();
+        bar.thumb.on_hover_enter();
     }
 
     void exit() {
-        thumb.exit();
+        bar.thumb.exit();
     }
 
     bool contains_cursor() {
 
-        dbg(thumb.contains_cursor(), track.contains_cursor());
+        dbg(bar.thumb.contains_cursor(), bar.track.contains_cursor());
 
-        sliding = (thumb.contains_cursor() || track.contains_cursor()) ||
+        sliding = (bar.thumb.contains_cursor() || bar.track.contains_cursor()) ||
             (was_cursr_in && uistate.mouse_on);
 
         return sliding;
@@ -485,22 +491,22 @@ struct Slider : Interactable {
 
     void update_thumb_pos() {
 
-        glm::vec2 new_pos = thumb.Pos();
+        glm::vec2 new_pos = bar.thumb.Pos();
         new_pos.x =
             remap(x_min, x_max, min_l.value, max_l.value, val_l.value);
 
-        thumb.ChangePos(new_pos);
+        bar.thumb.ChangePos(new_pos);
     }
 
     void on_interaction() {
 
         if (was_cursr_in && is_cursr_in && uistate.mouse_on) {
 
-            float thumb_x = thumb.Edges().x;
+            float thumb_x = bar.thumb.Edges().x;
 
-            glm::vec2 new_pos = thumb.Pos();
+            glm::vec2 new_pos = bar.thumb.Pos();
             new_pos.x = glm::clamp(uistate.mouse_pos.x - thumb_x / 2, x_min, x_max);
-            thumb.ChangePos(new_pos);
+            bar.thumb.ChangePos(new_pos);
 
             val = remap(min_l.value, max_l.value, x_min, x_max, new_pos.x);
             val_l.change_value(val);
@@ -552,7 +558,7 @@ struct Slider : Interactable {
 
     void draw() {
 
-        thumb.draw();
+        bar.thumb.draw();
 
         min_sep.draw();
         val_l.draw();
