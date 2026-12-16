@@ -389,11 +389,72 @@ float remap(float start, float end, float min_bound, float max_bound, float val)
     return start + (end - start) * inverse_lerp(val, min_bound, max_bound);
 }
 
-struct Track {
+struct Track : Interactable {
 
     UiQuadData track;
     Button thumb;
+    bool sliding = false;
+    float x_min = 0, x_max = 0;
 
+    Track() {}
+
+    Track(UiQuadData track_quad) {
+
+        track = track_quad;
+
+        UiQuadData button_frame = track;
+        button_frame.edges.x = button_frame.edges.y;
+
+        thumb = Button{ button_frame, "" };
+
+        x_min = track.pos.x;
+        x_max = x_min + track.edges.x - thumb.Edges().x;
+    }
+
+    void on_hover_enter() {
+        thumb.on_hover_enter();
+    }
+
+    void exit() {
+        thumb.exit();
+    }
+
+    bool contains_cursor() {
+
+        dbg(thumb.contains_cursor(), track.contains_cursor());
+
+        sliding = (thumb.contains_cursor() || track.contains_cursor()) ||
+            (was_cursr_in && uistate.mouse_on);
+
+        return sliding;
+    }
+
+    void on_interaction() {
+
+        if (was_cursr_in && is_cursr_in && uistate.mouse_on) {
+
+            float thumb_x = thumb.Edges().x;
+
+            glm::vec2 new_pos = thumb.Pos();
+            new_pos.x = glm::clamp(uistate.mouse_pos.x - thumb_x / 2, x_min, x_max);
+            thumb.ChangePos(new_pos);
+        }
+    }
+
+    // 0..1 position of the thumb along the track
+    float fraction() {
+        return inverse_lerp(thumb.Pos().x, x_min, x_max);
+    }
+
+    void set_fraction(float f) {
+        glm::vec2 new_pos = thumb.Pos();
+        new_pos.x = remap(x_min, x_max, 0.f, 1.f, f);
+        thumb.ChangePos(new_pos);
+    }
+
+    void draw() {
+        thumb.draw();
+    }
 
 };
 
@@ -410,9 +471,6 @@ struct Slider : Interactable {
 
     static constexpr float track_thickness = 5;
     static constexpr float slider_thikness = 10 * track_thickness;
-    bool sliding = false;
-
-    float x_min, x_max;
 
     Slider(std::string name, glm::vec2 pos_, float len) {
 
@@ -431,12 +489,7 @@ struct Slider : Interactable {
             back.Data()
         );
 
-        bar.track = base_layout.iterate();
-
-        UiQuadData button_frame = bar.track;
-        button_frame.edges.x = button_frame.edges.y;
-
-        bar.thumb = Button{ button_frame,"" };
+        bar = Track(base_layout.iterate());
 
         Layout labels_layout(
             Ratio{ 3, 1,3,1,3 },
@@ -462,63 +515,14 @@ struct Slider : Interactable {
         input_color(min_l);
         input_color(max_l);
         input_color(val_l);
-
-        float thumb_x = bar.thumb.Edges().x;
-        x_min = bar.track.pos.x;
-        x_max = x_min + bar.track.edges.x - thumb_x;
     }
-
-    void on_hover_enter() {
-        bar.thumb.on_hover_enter();
-    }
-
-    void exit() {
-        bar.thumb.exit();
-    }
-
-    bool contains_cursor() {
-
-        dbg(bar.thumb.contains_cursor(), bar.track.contains_cursor());
-
-        sliding = (bar.thumb.contains_cursor() || bar.track.contains_cursor()) ||
-            (was_cursr_in && uistate.mouse_on);
-
-        return sliding;
-
-    }
-
-
 
     void update_thumb_pos() {
 
-        glm::vec2 new_pos = bar.thumb.Pos();
-        new_pos.x =
-            remap(x_min, x_max, min_l.value, max_l.value, val_l.value);
-
-        bar.thumb.ChangePos(new_pos);
-    }
-
-    void on_interaction() {
-
-        if (was_cursr_in && is_cursr_in && uistate.mouse_on) {
-
-            float thumb_x = bar.thumb.Edges().x;
-
-            glm::vec2 new_pos = bar.thumb.Pos();
-            new_pos.x = glm::clamp(uistate.mouse_pos.x - thumb_x / 2, x_min, x_max);
-            bar.thumb.ChangePos(new_pos);
-
-            val = remap(min_l.value, max_l.value, x_min, x_max, new_pos.x);
-            val_l.change_value(val);
-
-            dbg(val);
-
-        }
+        bar.set_fraction(inverse_lerp(val_l.value, min_l.value, max_l.value));
     }
 
     void update_interaction() {
-
-       
 
         auto bound_check = [&](
             NumInputs& small,
@@ -553,12 +557,21 @@ struct Slider : Interactable {
             update_thumb_pos();
         }
 
-        Interactable::update_interaction();
+        bar.update_interaction();
+
+        if (bar.was_cursr_in && bar.is_cursr_in && uistate.mouse_on) {
+
+            val = remap(min_l.value, max_l.value,
+                bar.x_min, bar.x_max, bar.thumb.Pos().x);
+            val_l.change_value(val);
+
+            dbg(val);
+        }
     }
 
     void draw() {
 
-        bar.thumb.draw();
+        bar.draw();
 
         min_sep.draw();
         val_l.draw();
