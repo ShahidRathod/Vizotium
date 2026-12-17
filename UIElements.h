@@ -8,7 +8,7 @@
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
-
+#include <glm/gtx/color_space.hpp>
 
 struct TextField {
     std::string text;
@@ -29,11 +29,14 @@ struct TextField {
         RenderText(text, field.pos, field.edges, text_clr);
     }
 
-    void ChangePos(glm::vec2 pos) {
+    void changePos(glm::vec2 pos) {
         field.pos = pos;
+
+    }
+    void changeEdges(glm::vec2 e) {
+        field.edges = e;
     }
 };
-
 
 struct Label : UIFrame, TextField {
 
@@ -51,12 +54,17 @@ struct Label : UIFrame, TextField {
     }
 
     void draw() {
-        TextField::draw();
+        if (is_active) TextField::draw();
     }
 
-    void ChangePos(glm::vec2 pos) {
-        UIFrame::ChangePos(pos);
-        TextField::ChangePos(pos);
+    void changePos(glm::vec2 pos) {
+        UIFrame::changePos(pos);
+        TextField::changePos(pos);
+    }
+
+    void changeEdges(glm::vec2 edge) {
+        UIFrame::changeEdges(edge);
+        TextField::changeEdges(edge);
     }
 
 };
@@ -66,6 +74,7 @@ struct Interactable {
 
     bool was_cursr_in = false;
     bool is_cursr_in = false;
+   
 
     virtual void on_interaction() {}
     virtual void on_click() {}
@@ -75,9 +84,7 @@ struct Interactable {
     virtual void exit() {}
     virtual void out_click() {}
 
-    virtual void update_interaction() {
-
-
+    void update_interaction() {
         is_cursr_in = contains_cursor();
 
         //dbg(is_cursr_in);
@@ -153,16 +160,16 @@ struct Button : Interactable, Label {
 
 
 struct ImgButton : Button {
-    
+
     GLuint tex;
     int width, height, channels;
-   
+
     ImgButton() {}
 
     template <typename... Args>
     ImgButton(Args... args): Button(args...) {
 
-        unsigned char* rgba_data = stbi_load(
+        unsigned char* a_data = stbi_load(
             text.c_str(),
             &width,
             &height,
@@ -171,37 +178,25 @@ struct ImgButton : Button {
 
         dbg(channels);
 
-        if (!rgba_data)
+        if (!a_data)
             std::cout << RED << "Failed to load image\n" << RESET;
 
-        std::vector<unsigned char> a_data(width * height);
+        generate_texture(tex, a_data, width, height, GL_RED, GL_RGB);
 
-        
-        //dbg_iter_multi(rgba_data, width * height, width);
-
-        for (int i = 0; i < width*height; i++)
-        {
-            //dbg(width, height);
-            //dbg(i / width);
-            a_data[i] = rgba_data[4 * i + 3];
-        }
-
-        generate_texture(tex, a_data.data(), width, height, GL_RED);
-        stbi_image_free(rgba_data);
     }
 
     void draw() {
-        draw_texture(Pos(), Edges(), tex);
+        if (is_active) {    
+            initiate_texture_program(glm::vec3(1), 0);
+            draw_texture(Pos(), Edges(), tex);
+        }
     }
+
+
 };
 
 
-inline void invert_color(glm::vec4& color) {
-    for (int i = 0; i < 3; i++)
-    {
-        color[i] = 1 - color[i];
-    }
-}
+using rgb8 = glm::vec<3, uint8_t>;
 
 
 struct TextInput : Button {
@@ -213,9 +208,7 @@ struct TextInput : Button {
    
     bool has_changed = false;
 
-    TextInput() {
-
-    }
+    TextInput() {}
 
     void revert() {
         text = prev_text;
@@ -327,9 +320,7 @@ struct NumInputs : TextInput {
     float value = 0.f;
     float prev_val = 0.f;
 
-    NumInputs() {
-
-    }
+    NumInputs() {}
 
     template<typename... Args>
     NumInputs(Args... args) : TextInput(args...) {
@@ -394,9 +385,11 @@ struct Track : Interactable {
     UiQuadData track;
     Button thumb;
     bool sliding = false;
-    float x_min = 0, x_max = 0;
-
+    
     Track() {}
+
+    float x_min() { return track.pos.x; }
+    float x_max() { return x_min() + track.edges.x - thumb.Edges().x; }
 
     Track(UiQuadData track_quad) {
 
@@ -404,8 +397,7 @@ struct Track : Interactable {
         UiQuadData button_frame = track;
         button_frame.edges.x = button_frame.edges.y;
         thumb = Button{ button_frame, "" };
-        x_min = track.pos.x;
-        x_max = x_min + track.edges.x - thumb.Edges().x;
+        
     }
 
     void on_hover_enter() {
@@ -436,26 +428,21 @@ struct Track : Interactable {
             float thumb_x = thumb.Edges().x;
 
             glm::vec2 new_pos = thumb.Pos();
-            new_pos.x = glm::clamp(uistate.mouse_pos.x - thumb_x / 2, x_min, x_max);
-            thumb.ChangePos(new_pos);
+            new_pos.x = glm::clamp(uistate.mouse_pos.x - thumb_x / 2, x_min(), x_max());
+            thumb.changePos(new_pos);
         }
     }
 
     // 0..1 position of the thumb along the track
     float fraction() {
-        return inverse_lerp(thumb.Pos().x, x_min, x_max);
+        return inverse_lerp(thumb.Pos().x, x_min(), x_max());
     }
 
     void set_fraction(float f) {
         glm::vec2 new_pos = thumb.Pos();
-        new_pos.x = remap(x_min, x_max, 0.f, 1.f, f);
-        thumb.ChangePos(new_pos);
+        new_pos.x = remap(x_min(), x_max(), 0.f, 1.f, f);
+        thumb.changePos(new_pos);
     }
-
-    void draw() {
-        thumb.draw();
-    }
-
 };
 
 struct Slider : Interactable {
@@ -518,6 +505,7 @@ struct Slider : Interactable {
     void update_thumb_pos() {
 
         bar.set_fraction(inverse_lerp(val_l.value, min_l.value, max_l.value));
+
     }
 
     void update_interaction() {
@@ -560,7 +548,7 @@ struct Slider : Interactable {
         if (bar.sliding) {
 
             val = remap(min_l.value, max_l.value,
-                bar.x_min, bar.x_max, bar.thumb.Pos().x);
+                bar.x_min(), bar.x_max(), bar.thumb.Pos().x);
             val_l.change_value(val);
 
             dbg(val);
@@ -568,8 +556,6 @@ struct Slider : Interactable {
     }
 
     void draw() {
-
-        bar.draw();
 
         min_sep.draw();
         val_l.draw();
@@ -583,75 +569,178 @@ struct Slider : Interactable {
 };
 
 
+float to_hue(float x, float norm) {
+    return  360 * ((float)x / norm);
+}
+
+
+struct ColorSlider : Track {
+
+    UIFrame frame;
+    ColorSlider() {}
+    unsigned char* data;
+
+    bool panel_on = false;
+
+    inline static constexpr int px_size = 256;
+    GLuint tex;
+    rgb8 clr_data[3 * px_size];
+
+
+    glm::vec3 pick_color() {
+        float hue = to_hue(1 - fraction(), 1);
+        return glm::rgbColor(glm::vec3{ hue,1,1 });
+
+    }
+
+    void update_thumb_clr() {
+        glm::vec4 thumb_new_clr = glm::vec4(pick_color(), 1);
+        thumb.changeColor(thumb_new_clr);
+        thumb.changeBorderColor(thumb_new_clr);
+        thumb.border_off_clr =
+            thumb.on_color =
+            thumb.off_color = thumb_new_clr;
+    }
+
+
+    ColorSlider(UiQuadData quad) : Track(quad) {
+        frame = UIFrame{ quad };
+
+        thumb.changeEdges(glm::vec2(thumb.Edges().x / 4, thumb.Edges().y));
+
+        for (int i = 0; i < px_size; i++)
+        {
+            float hue = to_hue(i, px_size);
+            glm::vec3 clr = glm::rgbColor(glm::vec3{ hue,1,0.5 });
+
+            for (int k = 0; k < 3; k++)
+            {
+                clr_data[i][k] = (uint8_t)(255 * clr[k]);
+            }
+
+        }
+
+        int width = px_size, height = 1, channels;
+        generate_texture(
+            tex,
+            (uint8_t*)(clr_data),
+            width,
+            height,
+            GL_RGB,
+            GL_RGB);
+
+        update_thumb_clr();
+    }
+
+    void on_interaction() {
+        Track::on_interaction();
+
+        if (sliding) {
+            update_thumb_clr();
+        }
+    }
+
+    void draw() {
+
+        initiate_texture_program(glm::vec3(0), 1);
+        // color is irreleveant here
+        draw_texture(frame.Pos(), frame.Edges(), tex);
+    }
+
+    
+};
 
 struct OptimizerPanel {
     UIFrame frame;
     TextInput name;
     std::vector<Button> varibles;
     std::vector <TextField> texts;
-    ImgButton play, stop, reset, exit;
+
+    static constexpr int nobuttons = 5;
+    static constexpr int play = 0;
+    static constexpr int pause= 1;
+    static constexpr int reset= 2;
+    static constexpr int exit = 3;
+    static constexpr int clr_button = 4;
+    std::array <ImgButton, nobuttons> buttons;
+    bool expanded = false;
     OptimizerType type;
+
+
+    void expand() {
+
+        Layout base_layout{
+           Ratio{ 1 },
+           Ratio{ 2 ,1 },
+           frame.Data()
+        };
+
+
+    }
+
     OptimizerPanel(glm::vec3 pos, float height,OptimizerType t) {
 
         type = t;
-        glm::vec2 frame_edge(7 * height, height);
 
+        glm::vec2 frame_edge((8.5* height) / 1.5, (3 * height) / 1.5);
         UiQuadData frame_quad(pos, frame_edge, button_clr);
 
         frame = UIFrame(frame_quad);
-        
+
         Layout base_layout{
-            Ratio{ 1,5,1 },
             Ratio{ 1 },
+            Ratio{ 2 ,1 },
             frame_quad
         };
 
 
-        name = TextInput(
-            base_layout.iterate(),
-            give_optimizer_string(type));
-        
-        base_layout.iterate();
-
-
-        Layout button_layout{
-           Ratio{ 1,1 },
-           Ratio{ 1,1 },
-           base_layout.iterate()
+        Layout panel_layout{
+           Ratio{ 4,1,1,1,1,1 },
+           Ratio{ 1 },
+           base_layout.iterate_n(2)
         };
 
+
+        name = TextInput(
+            panel_layout.iterate(),
+            give_optimizer_string(type));
+
+
+
         auto make_button = [&](std::string name) {
-            return  ImgButton{ button_layout.iterate(), name };
+            return  ImgButton{ panel_layout.iterate(), name };
+
             };
 
-        play = make_button(R"(button textures\play.png)");
-        stop = make_button(R"(button textures\stop.png)");
-        reset = make_button(R"(button textures\reset.png)");
-        exit = make_button(R"(button textures\exit.png)");
-
+       
+        buttons[play] = make_button(R"(button textures\play.png)");
+        buttons[pause]= make_button(R"(button textures\pause.png)");
+        buttons[reset]= make_button(R"(button textures\reset.png)");
+        buttons[exit] = make_button(R"(button textures\exit.png)");
+        buttons[clr_button] = make_button(R"(button textures\color icon.png)");
 
     }
 
     void update_interaction() {
         name.update_interaction();
+
         for (auto& b : varibles) b.update_interaction();
-        play.update_interaction();
-        stop.update_interaction();
-        reset.update_interaction();
-        exit.update_interaction();
+        for (auto& b : buttons) b.update_interaction();
+        
+
     }
 
     void draw() {
         name.draw();
+
         for (auto& b : varibles) b.draw();
         for (auto& t : texts) t.draw();
-        play.draw();
-        stop.draw();
-        reset.draw();
-        exit.draw();
+        for (auto& b : buttons) b.draw();
+        
     }
 
 };
+
 
 
 
@@ -659,7 +748,6 @@ struct DropDown {
     UIFrame frame;
     TextInput input;
     Layout layout;
-
     std::vector <OptimizerPanel> options;
 
     DropDown() {

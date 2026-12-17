@@ -5,12 +5,12 @@
 
 struct Ratio {
     std::vector <float> values;
-    
+    float scale;
     Ratio() {}
 
     void normalize() {
-        float sum = std::accumulate(values.begin(), values.end(), 0.f);
-        for (auto& i : values) i /= sum;
+        float scale = std::accumulate(values.begin(), values.end(), 0.f);
+        for (auto& i : values) i /= scale;
     }
 
     Ratio(std::vector<float> v) {
@@ -26,6 +26,9 @@ struct Ratio {
 
     float& operator[](size_t i) { return values[i]; }
 
+    float sum () {
+        return scale;
+    }
 
     Ratio(Ratio& r) {
         values = r.values;
@@ -54,6 +57,17 @@ struct Ratio {
     }
 };
 
+void add_padding(UiQuadData& quad,float pad) {
+    glm::vec2 padding(pad);
+    quad.edges -= padding;
+    quad.pos += padding;
+
+}
+
+UiQuadData give_padded(UiQuadData quad,float pad) {
+    add_padding(quad,pad);
+    return quad;
+}
 
 struct Layout {
 
@@ -82,6 +96,16 @@ struct Layout {
         v_sz = verti.values.size();
         reset();
     }
+    
+
+    glm::vec2 full_frame_edge(float dimen) {
+        float height = verti.sum();
+        float width = hori.sum();
+        return { width,height };
+    }
+
+
+
 
     Layout(std::initializer_list<float> h,
         std::initializer_list<float> v,
@@ -96,6 +120,20 @@ struct Layout {
         reset();
     }
 
+    Layout(std::initializer_list<float> h,
+        std::initializer_list<float> v,
+        glm::vec2 pos,float dimen
+    ) : 
+        hori(h),
+        verti(v),
+        parent_quad({pos,full_frame_edge(dimen),glm::vec4(0)})
+    {
+        h_sz = hori.values.size();
+        v_sz = verti.values.size();
+        reset();
+    }
+
+   
 
     UiQuadData iterate() {
 

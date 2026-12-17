@@ -33,9 +33,31 @@ void draw_widgets();
 struct UiQuad {
 
     int indx = -1;
+    UiQuadData data_cpy;
+    bool is_active  = true;
 
     UiQuad() {}
 
+    void disable() {
+        if (is_active) {
+            data_cpy = Data();
+            Data() = {
+               glm::vec2(0),
+               glm::vec2(0), //postion and edges and color collapsed to zero 
+               glm::vec4(0) };
+
+            is_active = false;
+           
+        }
+    }
+
+    void enable() {  
+        if (!is_active) {
+            is_active = true; // Data()'s return& depends on is_active 
+            Data() = data_cpy;
+        }
+    }
+    
     UiQuad(UiQuadData recb) {
 
         if (widget_size >= widgets_n) {
@@ -60,7 +82,7 @@ struct UiQuad {
     void changeColor(glm::vec4 v) { Color() = v; }
 
     UiQuadData& Data() {
-        return widget_vbo.data[indx];
+        return is_active ? widget_vbo.data[indx] : data_cpy;
     }
 
     virtual bool contains_cursor() {
@@ -83,8 +105,9 @@ struct UiBorder {
     UiQuad sides[4];
     glm::vec2 corner;
     float border_len;
-
+    glm::vec2 pos;
     UiBorder() {}
+
 
     void changeBorderColor(glm::vec4 color) {
         for (int i = 0; i < 4; i++) {
@@ -92,25 +115,7 @@ struct UiBorder {
         }
     }
 
-
-    void changePos(glm::vec2 pos) {
-
-        for (int i = 0; i < 2; i++) {
-            for (int j = 0; j < 2; j++) {
-
-                sides[2 * i + j].changePos(pos + (float)j * corner);
-
-            }
-        }
-    }
-
-
-
-    UiBorder(glm::vec2 pos, glm::vec2 corner_, float border) {
-
-        corner = corner_;
-        border_len = border;
-
+    void init_sides() {
         for (int i = 0; i < 2; i++) {
             for (int j = 0; j < 2; j++) {
 
@@ -118,16 +123,42 @@ struct UiBorder {
                 side_edge[i] = border_len;
                 side_edge *= 1 - 2 * j;
 
-                sides[2 * i + j] = UiQuad(
-                    UiQuadData{
-                        pos + (float)j * corner,
-                        side_edge,
-                        glm::vec4(1.0f)
-                    }
+                sides[2 * i + j].Pos() = pos + (float)j * corner;
+                sides[2 * i + j].Edges() = side_edge;
 
-                );
             }
         }
+    }
+
+    void changePos(glm::vec2 new_pos) {
+        pos = new_pos;
+        init_sides();
+    }
+
+    void changeEdges(glm::vec2 new_edge) {
+        corner = new_edge;
+        init_sides();
+    }
+
+    void disable() {
+        
+        for (int i = 0; i < 4; i++)
+        {
+            sides[i].disable();
+        }
+    }
+
+    UiBorder(glm::vec2 pos_, glm::vec2 corner_, float border) {
+        pos = pos_;
+        corner = corner_;
+        border_len = border;
+
+        for (int i = 0; i < 4; i++)
+        {
+            sides[i] = UiQuadData{ glm::vec2(0),glm::vec2(0),glm::vec4(1) };
+        }
+
+        init_sides();
     }
 };
 
@@ -143,9 +174,18 @@ struct UIFrame : UiQuad, UiBorder {
         UiQuad(recb) {
     }
 
-    void ChangePos(glm::vec2 pos) {
+    void changePos(glm::vec2 pos) {
         UiQuad::changePos(pos);
         UiBorder::changePos(pos);
     }
+    
+    void changeEdges(glm::vec2 edges) {
+        UiQuad::changeEdges(edges);
+        UiBorder::changeEdges(edges);
+    }
 
+    void disable() {
+        UiQuad::disable();
+        UiBorder::disable();
+    }
 };

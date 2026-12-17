@@ -8,6 +8,8 @@ std::vector<OptimizerPanel> optimizer_panels;
 
 TextInput input;
 
+ColorSlider clr_select;
+
 UiQuadData d;
 
 void UI_setup() {
@@ -26,11 +28,11 @@ void UI_setup() {
         }, "Mouse Here");
       */
 
-    sliders.emplace_back(
+    /*sliders.emplace_back(
         "x",
         glm::vec2{ 600, 300 },
         300
-    );
+    );*/
 
     optimizer_panels.emplace_back(
         glm::vec3{ 200, 100, 0 },
@@ -55,6 +57,7 @@ void UI_setup() {
 
     Layout k1(Ratio{ 1, 1, 2, 2 }, r, d);
 
+
     /*for (int i = 0; i<8; i++)
     {
         UiQuadData res = k1.iterate();
@@ -73,10 +76,14 @@ void UI_setup() {
     UiBorder(res.pos, res.edges, 2);
     */
 
+    clr_select = ColorSlider{ UiQuadData{ { 400,400 },{ 250,30 },glm::vec4(0) } };
+
     input = TextInput(UiQuadData{ { 0, 0 },{ 300, 50 }, button_clr }, "text");
 }
 
 void render_ui() {
+    
+    clr_select.draw();
 
     draw_widgets();
 
@@ -93,6 +100,8 @@ void render_ui() {
     }
 
     input.draw();
+
+
 }
 
 void update_ui() {
@@ -117,4 +126,6 @@ void update_ui() {
     }
 
     input.update_interaction();
+
+    clr_select.update_interaction();
 }

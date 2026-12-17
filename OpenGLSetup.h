@@ -339,3 +339,12 @@ struct UIState {
 void update_ui();
 
 extern UIState uistate;
+
+
+inline void invert_color(glm::vec4& color) {
+    for (int i = 0; i < 3; i++)
+    {
+        color[i] = 1 - color[i];
+    }
+}
+

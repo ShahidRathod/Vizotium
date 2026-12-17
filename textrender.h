@@ -45,15 +45,16 @@ void generate_texture(
     unsigned char* data,
     int width,
     int rows,
-    GLuint channel) {
+    GLuint data_channel,
+    GLuint gl_channel) {
    
     glGenTextures(1, &texture);
 
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, texture);
 
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RED, width,
-        rows, 0, channel, GL_UNSIGNED_BYTE,
+    glTexImage2D(GL_TEXTURE_2D, 0, gl_channel, width,
+        rows, 0, data_channel, GL_UNSIGNED_BYTE,
         data);
 
     // set texture options
@@ -86,7 +87,8 @@ void init_character_textures() {
 
         unsigned int texture;
         
-        generate_texture(texture, data, width, rows, GL_RED);
+        generate_texture(texture, data, width, rows, GL_RED, GL_RGB);
+
 
         // now store character for later use
 
@@ -124,6 +126,8 @@ void init_quad() {
 
 GLuint text_colorLoc;
 GLuint projectionLoc;
+GLuint tex_typeLoc;
+
 glm::mat4 projec;
 
 GLuint font_textureLoc;
@@ -139,9 +143,9 @@ void setup_text_program() {
     text_colorLoc = glGetUniformLocation(text_program, "textColor");
     projectionLoc = glGetUniformLocation(text_program, "projection");
     font_textureLoc = glGetUniformLocation(text_program, "text");
+    tex_typeLoc = glGetUniformLocation(text_program, "tex_type");
 
     glGenVertexArrays(1, &text_vao);
-
     glBindVertexArray(text_vao);
 
     glVertexAttribPointer(0, 4, GL_FLOAT, GL_TRUE, 4 * sizeof(float), nullptr);
@@ -157,6 +161,18 @@ int render_len(std::string str) {
     return len;
 }
 
+void initiate_texture_program(glm::vec3 color,int tex_type) {
+
+    glUseProgram(text_program);
+    glUniform3fv(text_colorLoc, 1, glm::value_ptr(color));
+    glUniform1i(font_textureLoc, 0);
+    glUniform1i(tex_typeLoc, tex_type);
+
+    glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projec));
+    glActiveTexture(GL_TEXTURE0);
+    glBindVertexArray(text_vao);
+
+}
 
 void draw_texture(glm::vec2 pos,glm::vec2 edges,GLuint tex) {
 
@@ -179,9 +195,11 @@ void draw_texture(glm::vec2 pos,glm::vec2 edges,GLuint tex) {
     // character we want to render
 
     glBindTexture(GL_TEXTURE_2D, tex);
-
     glDrawArrays(GL_TRIANGLES, 0, 6);
 }
+
+
+
 
 
 void RenderText(std::string text, glm::vec2 pos, glm::vec2 edge,
@@ -206,15 +224,8 @@ void RenderText(std::string text, glm::vec2 pos, glm::vec2 edge,
     }
 
     tpos = pos + edge / 2.f - glm::vec2(len, font_height * scale / 2) / 2.f;
-    
-    glUseProgram(text_program);
 
-    glUniform3fv(text_colorLoc, 1, glm::value_ptr(color));
-    glUniform1i(font_textureLoc, 0);
-    glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projec));
-
-    glActiveTexture(GL_TEXTURE0);
-    glBindVertexArray(text_vao);
+    initiate_texture_program(color, 0);
 
     // iterate through all characters
 
