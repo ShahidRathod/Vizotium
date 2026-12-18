@@ -141,6 +141,8 @@ struct Layout {
             currnt_quad.edges =
                 parent_quad.edges *
                 glm::vec2(hori[currnt_indx], verti[currnt_indx]);
+            currnt_quad.color = parent_quad.color; 
+            // by default color same as parent
             first_iter = false;
         }
         else {
@@ -176,6 +178,16 @@ struct Layout {
     UiQuadData get_to(int i, int j) {
         reset();
         return iterate_n(i + j * h_sz + 1);
+    }
+
+
+    template<typename T>
+    void interate_n_apply(T& elem,int n = 1) {
+
+        UiQuadData data = iterate_n(n);
+        elem.changePos(data.pos);
+        elem.changeEdges(data.edges);
+        elem.changeColor(data.color);
     }
 
 };

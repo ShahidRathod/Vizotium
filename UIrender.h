@@ -73,17 +73,20 @@ struct UiQuad {
 
     }
 
-    glm::vec2& Pos() { return widget_vbo.data[indx].pos; }
-    glm::vec2& Edges() { return widget_vbo.data[indx].edges; }
-    glm::vec4& Color() { return widget_vbo.data[indx].color; }
+    UiQuadData& Data() {
+        return is_active ?
+            widget_vbo.data[indx] :
+            data_cpy;
+    }
+
+    glm::vec2& Pos() { return Data().pos; }
+    glm::vec2& Edges() { return Data().edges; }
+    glm::vec4& Color() { return Data().color; }
 
     void changePos(glm::vec2 v) { Pos() = v; }
     void changeEdges(glm::vec2 v) { Edges() = v; }
     void changeColor(glm::vec4 v) { Color() = v; }
 
-    UiQuadData& Data() {
-        return is_active ? widget_vbo.data[indx] : data_cpy;
-    }
 
     virtual bool contains_cursor() {
         return Data().contains_cursor();
@@ -148,6 +151,14 @@ struct UiBorder {
         }
     }
 
+    void enable() {
+
+        for (int i = 0; i < 4; i++)
+        {
+            sides[i].enable();
+        }
+    }
+
     UiBorder(glm::vec2 pos_, glm::vec2 corner_, float border) {
         pos = pos_;
         corner = corner_;
@@ -187,5 +198,10 @@ struct UIFrame : UiQuad, UiBorder {
     void disable() {
         UiQuad::disable();
         UiBorder::disable();
+    }
+
+    void enable() {
+        UiQuad::enable();
+        UiBorder::enable();
     }
 };

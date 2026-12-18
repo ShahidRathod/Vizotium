@@ -122,7 +122,32 @@ void update_ui() {
     }
 
     for (auto& p : optimizer_panels) {
+
         p.update_interaction();
+
+        for (int i = 0; i < 4; i++)
+        {
+            dbg(i);
+            say(\n);
+            dbg_iter(p.buttons[i].on_color, 4);
+            dbg_iter(p.buttons[i].off_color, 4);
+            dbg_iter(p.buttons[i].border_off_clr, 4);
+            dbg_iter(p.buttons[i].border_on_clr, 4);
+
+            UiQuadData data = p.buttons[i].Data();
+
+            dbg_iter(data.color, 4);
+            for (int k = 0; k < 4; k++)
+            {
+                UiQuadData side_data = p.buttons[i].sides[k].Data();
+
+                dbg_iter(side_data.color, 4);
+            }
+
+        }
+
+        say(\n\n);
+
     }
 
     input.update_interaction();

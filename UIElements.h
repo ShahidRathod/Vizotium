@@ -130,7 +130,6 @@ struct Button : Interactable, Label {
     glm::vec4 border_off_clr = glm::vec4(0.7, 0.7, 0.7, 1);
 
 
-
     Button() {}
 
     bool contains_cursor() {
@@ -650,56 +649,69 @@ struct ColorSlider : Track {
     
 };
 
-struct OptimizerPanel {
+struct OptimizerPanel : Interactable {
+    UiQuadData panel_span;
     UIFrame frame;
     TextInput name;
     std::vector<Button> varibles;
     std::vector <TextField> texts;
 
     static constexpr int nobuttons = 5;
-    static constexpr int play = 0;
-    static constexpr int pause= 1;
-    static constexpr int reset= 2;
-    static constexpr int exit = 3;
-    static constexpr int clr_button = 4;
+    
+    static constexpr int color_btn = 0;
+    static constexpr int play = 1;
+    static constexpr int pause= 2;
+    static constexpr int reset= 3;
+    static constexpr int exit_btn = 4;
+
     std::array <ImgButton, nobuttons> buttons;
     bool expanded = false;
     OptimizerType type;
 
-
     void expand() {
-
-        Layout base_layout{
-           Ratio{ 1 },
-           Ratio{ 2 ,1 },
-           frame.Data()
-        };
-
-
+        expanded = true;
+        frame.enable();
+        for (int i = 0; i < nobuttons; i++) {
+            buttons[i].enable();
+        }
     }
 
-    OptimizerPanel(glm::vec3 pos, float height,OptimizerType t) {
-
+    void collapse() {
+        expanded = false;
+        frame.disable();
+        for (int i = 0; i < nobuttons; i++) {
+            if (i!=color_btn)
+                buttons[i].disable();
+        }
+    }
+    
+    OptimizerPanel(glm::vec3 pos, float height, OptimizerType t) {
         type = t;
 
-        glm::vec2 frame_edge((8.5* height) / 1.5, (3 * height) / 1.5);
-        UiQuadData frame_quad(pos, frame_edge, button_clr);
+        glm::vec2 span_edge((8.5 * height) / 1.5, (3 * height) / 1.5);
 
-        frame = UIFrame(frame_quad);
+        panel_span = { pos,span_edge,button_clr };
+        
+        UiQuadData frame_quad({}, {}, button_clr);
+     
 
         Layout base_layout{
             Ratio{ 1 },
             Ratio{ 2 ,1 },
-            frame_quad
+            panel_span
         };
 
+        frame = UIFrame{ frame_quad };
 
+        base_layout.interate_n_apply(frame);
+        
         Layout panel_layout{
            Ratio{ 4,1,1,1,1,1 },
            Ratio{ 1 },
-           base_layout.iterate_n(2)
+           base_layout.iterate()
         };
 
+        
 
         name = TextInput(
             panel_layout.iterate(),
@@ -708,20 +720,38 @@ struct OptimizerPanel {
 
 
         auto make_button = [&](std::string name) {
-            return  ImgButton{ panel_layout.iterate(), name };
+            return  ImgButton{ panel_layout.iterate(),
+                R"(button textures\)" + name + ".png" };
 
             };
 
-       
-        buttons[play] = make_button(R"(button textures\play.png)");
-        buttons[pause]= make_button(R"(button textures\pause.png)");
-        buttons[reset]= make_button(R"(button textures\reset.png)");
-        buttons[exit] = make_button(R"(button textures\exit.png)");
-        buttons[clr_button] = make_button(R"(button textures\color icon.png)");
+        buttons[color_btn] = make_button("color icon");
+        buttons[play] = make_button("play");
+        buttons[pause] = make_button("pause");
+        buttons[reset] = make_button("reset");
+        buttons[exit_btn] = make_button("exit");
+     
+        collapse();
 
     }
 
+    void on_hover_enter() {
+        expand();
+    }
+
+    void exit() {
+        collapse();
+    }
+
+    bool contains_cursor() {
+        if (expanded) return panel_span.contains_cursor();
+        else return name.contains_cursor() || buttons[color_btn].contains_cursor();
+
+    }
+
+
     void update_interaction() {
+        Interactable::update_interaction();
         name.update_interaction();
 
         for (auto& b : varibles) b.update_interaction();

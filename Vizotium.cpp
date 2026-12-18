@@ -242,9 +242,6 @@ int main() {
     while (!glfwWindowShouldClose(window))
     {
         CLEAR_SCREEN;
-
-      
-
         glClearColor(0.05f, 0.05f, 0.1f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -255,7 +252,7 @@ int main() {
         
         glEnable(GL_POLYGON_OFFSET_FILL);
         
-        glfwPollEvents(); 
+        glfwPollEvents();
         // we need to PollEvents before we draw to get status of camera is 
         // moving or not .same for ui text input 
 
