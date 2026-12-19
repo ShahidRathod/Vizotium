@@ -1,6 +1,7 @@
 {
   "dependencies": [
-    "freetype"
+    "freetype",
+    "utfcpp"
   ],
   "builtin-baseline": "085a2c3559229d0f0828d8eabc5d8acecefef2ba"
 }

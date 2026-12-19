@@ -7,11 +7,22 @@ std::vector<Slider> sliders;
 std::vector<OptimizerPanel> optimizer_panels;
 
 TextInput input;
-
 ColorSlider clr_select;
 
 UiQuadData d;
 
+TextField test;
+TextField testhat;
+TextField s_char;
+UIFrame test_frame;
+
+void add_test_frame(TextField& test) {
+
+    UiQuadData test_quad = test.field;
+    test_quad.color = button_clr;
+    test_frame = UIFrame{ test_quad };
+
+}
 void UI_setup() {
 
     init_quad();
@@ -28,11 +39,11 @@ void UI_setup() {
         }, "Mouse Here");
       */
 
-    /*sliders.emplace_back(
+    sliders.emplace_back(
         "x",
         glm::vec2{ 600, 300 },
         300
-    );*/
+    );
 
     optimizer_panels.emplace_back(
         glm::vec3{ 200, 100, 0 },
@@ -79,13 +90,34 @@ void UI_setup() {
     clr_select = ColorSlider{ UiQuadData{ { 400,400 },{ 250,30 },glm::vec4(0) } };
 
     input = TextInput(UiQuadData{ { 0, 0 },{ 300, 50 }, button_clr }, "text");
+
+    input.changeText(UNI_SQRT "g" UNI_HAT UNI_HLINE UNI_HLINE UNI_SUB_T UNI_SUM);
+    input.draw();
+
+    test = TextField { { { 500,200 },{ 100,70 } ,{} },"m" };
+   
+    s_char = single_char(U'c', { 600,200 }, 2);
+    
+    testhat = hat(s_char);
+    add_test_frame(test);
+    add_test_frame(testhat);
+    //add_test_frame(s_char);
 }
 
+
 void render_ui() {
-    
+   
+
     clr_select.draw();
 
+
     draw_widgets();
+
+
+    test.draw();
+    testhat.draw();
+    s_char.draw();
+
 
     for (auto& b : buttons) {
         b.draw();
@@ -127,26 +159,26 @@ void update_ui() {
 
         for (int i = 0; i < 4; i++)
         {
-            dbg(i);
+           /* dbg(i);
             say(\n);
             dbg_iter(p.buttons[i].on_color, 4);
             dbg_iter(p.buttons[i].off_color, 4);
             dbg_iter(p.buttons[i].border_off_clr, 4);
             dbg_iter(p.buttons[i].border_on_clr, 4);
-
+            */
             UiQuadData data = p.buttons[i].Data();
 
-            dbg_iter(data.color, 4);
+            //dbg_iter(data.color, 4);
             for (int k = 0; k < 4; k++)
             {
                 UiQuadData side_data = p.buttons[i].sides[k].Data();
 
-                dbg_iter(side_data.color, 4);
+                //dbg_iter(side_data.color, 4);
             }
 
         }
 
-        say(\n\n);
+        //say(\n\n);
 
     }
 

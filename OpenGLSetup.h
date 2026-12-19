@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #pragma once
+#include <utf8cpp/utf8.h>
 #include "Camera.h"
 #include "debug.h"
 #include "grid.h"
@@ -136,7 +137,7 @@ inline void character_callback(GLFWwindow* window, unsigned int codepoint)
     say(character_callback);
     dbg(char(codepoint));
 
-    chars_pressed.push_back((char)codepoint);
+    utf8::append((char32_t)codepoint, chars_pressed);
     dbg(chars_pressed);
 
 

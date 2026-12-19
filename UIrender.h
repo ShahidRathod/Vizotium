@@ -176,32 +176,4 @@ struct UiBorder {
 
 // Draws a colored box and its four border sides. Text lives in a separate
 // TextField, so a frame can exist without any text.
-struct UIFrame : UiQuad, UiBorder {
 
-    UIFrame() {}
-  
-    UIFrame(UiQuadData recb, float border = 1) :
-        UiBorder(recb.pos, recb.edges, border),
-        UiQuad(recb) {
-    }
-
-    void changePos(glm::vec2 pos) {
-        UiQuad::changePos(pos);
-        UiBorder::changePos(pos);
-    }
-    
-    void changeEdges(glm::vec2 edges) {
-        UiQuad::changeEdges(edges);
-        UiBorder::changeEdges(edges);
-    }
-
-    void disable() {
-        UiQuad::disable();
-        UiBorder::disable();
-    }
-
-    void enable() {
-        UiQuad::enable();
-        UiBorder::enable();
-    }
-};

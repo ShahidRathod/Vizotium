@@ -2,7 +2,8 @@
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
-
+#include <utf8cpp/utf8.h>
+#include "unicode_chars.h"
 #include "OpenGLSetup.h"
 #include <map>
 
@@ -11,9 +12,10 @@ struct Character {
     glm::ivec2 Size;        // Size of glyph
     glm::ivec2 Bearing;     // Offset from baseline to left/top of glyph
     unsigned int Advance;   // Offset to advance to next glyph
+    bool is_math = false;
 };
 
-std::map<char, Character> Characters;
+std::map<char32_t, Character> Characters;
 
 FT_Library ft;
 FT_Face face;
@@ -70,37 +72,55 @@ void generate_texture(
 void init_character_textures() {
 
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1); // disable byte-alignment restriction
+    std::vector <char32_t> char_list;
 
-    for (unsigned char c = 0; c < 128; c++) {
-        // load character glyph
-        if (FT_Load_Char(face, c, FT_LOAD_RENDER)) {
-            std::cout << "ERROR::FREETYTPE: Failed to load Glyph" << std::endl;
-            continue;
+    for (char32_t c = 0; c < 128; c++) char_list.push_back((char)c);
+
+    auto make_char_tex = [](std::vector<char32_t>& lst,bool is_special) {
+
+        for (auto& c: lst) {
+            // load character glyph
+            if (FT_Load_Char(face, c, FT_LOAD_RENDER)) {
+                std::cout << "ERROR::FREETYTPE: Failed to load Glyph" << std::endl;
+                continue;
+            }
+
+
+            int width = face->glyph->bitmap.width;
+            int rows = face->glyph->bitmap.rows;
+            unsigned char* data = face->glyph->bitmap.buffer;
+
+            // generate texture
+
+            unsigned int texture;
+
+            generate_texture(texture, data, width, rows, GL_RED, GL_RGB);
+
+
+            // now store character for later use
+
+            Character character = {
+                texture,
+                glm::ivec2(width, rows),
+                glm::ivec2(face->glyph->bitmap_left, face->glyph->bitmap_top),
+                face->glyph->advance.x ,is_special };
+
+            Characters.insert(std::pair<char32_t, Character>(c, character));
+
+            Characters[c];
         }
-
-
-        int width = face->glyph->bitmap.width;
-        int rows = face->glyph->bitmap.rows;
-        unsigned char* data = face->glyph->bitmap.buffer;
-
-        // generate texture
-
-        unsigned int texture;
         
-        generate_texture(texture, data, width, rows, GL_RED, GL_RGB);
+        };
 
+    std::vector<char32_t> unicodes(unicode_chars.size());
 
-        // now store character for later use
-
-        Character character = {
-            texture,
-            glm::ivec2(width, rows),
-            glm::ivec2(face->glyph->bitmap_left, face->glyph->bitmap_top),
-            face->glyph->advance.x };
-
-        Characters.insert(std::pair<char, Character>(c, character));
-
+    for (int i = 0; i < unicode_chars.size(); i++)
+    {
+        unicodes[i] = unicode_chars[i][0];
     }
+
+    make_char_tex(char_list,false);
+    make_char_tex(unicodes, true);
 
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 
@@ -153,7 +173,7 @@ void setup_text_program() {
     glEnableVertexAttribArray(0);
 }
 
-int render_len(std::string str) {
+int render_len(std::u32string str) {
     int len = 0;
     for (char c : str) {
         len += (Characters[c].Advance) >> 6;
@@ -202,14 +222,12 @@ void draw_texture(glm::vec2 pos,glm::vec2 edges,GLuint tex) {
 
 
 
-void RenderText(std::string text, glm::vec2 pos, glm::vec2 edge,
+void RenderText(std::u32string text, glm::vec2 pos, glm::vec2 edge,
     glm::vec3 color) {
 
-    quad_vbo.bind();
-
+    
     // dbg(text);
    
-    projec = glm::ortho(0.0f, winwidth, 0.0f, winheight);
 
     glm::vec2 tpos = pos + edge / 10.f;
     glm::vec2 tedge = edge - edge / 10.f;
@@ -224,12 +242,15 @@ void RenderText(std::string text, glm::vec2 pos, glm::vec2 edge,
     }
 
     tpos = pos + edge / 2.f - glm::vec2(len, font_height * scale / 2) / 2.f;
+    projec = glm::ortho(0.0f, winwidth, 0.0f, winheight);
+
+    quad_vbo.bind();
 
     initiate_texture_program(color, 0);
 
     // iterate through all characters
 
-    for (char& c : text) {
+    for (char32_t& c : text) {
 
         // dbg(c, x, y);
         Character ch = Characters[c];
@@ -256,3 +277,5 @@ void RenderText(std::string text, glm::vec2 pos, glm::vec2 edge,
         // x += 50;
     }
 }
+
+

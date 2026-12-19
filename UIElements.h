@@ -9,34 +9,40 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 #include <glm/gtx/color_space.hpp>
+#include "TextField.h"
+#include "special_chars.h"
 
-struct TextField {
-    std::string text;
-    glm::vec4 text_clr = glm::vec4(1);
-    UiQuadData field; // where the text is displayed
 
-    TextField() {}
-    TextField(
-        UiQuadData recb,
-        std::string str,
-        glm::vec4 t_clr = glm::vec4(1)) :
-        text(str),
-        text_clr(t_clr),
-        field(recb) {
-    }
+struct UIFrame : UiQuad, UiBorder {
 
-    void draw() {
-        RenderText(text, field.pos, field.edges, text_clr);
+    UIFrame() {}
+
+    UIFrame(UiQuadData recb, float border = 1) :
+        UiBorder(recb.pos, recb.edges, border),
+        UiQuad(recb) {
     }
 
     void changePos(glm::vec2 pos) {
-        field.pos = pos;
-
+        UiQuad::changePos(pos);
+        UiBorder::changePos(pos);
     }
-    void changeEdges(glm::vec2 e) {
-        field.edges = e;
+
+    void changeEdges(glm::vec2 edges) {
+        UiQuad::changeEdges(edges);
+        UiBorder::changeEdges(edges);
+    }
+
+    void disable() {
+        UiQuad::disable();
+        UiBorder::disable();
+    }
+
+    void enable() {
+        UiQuad::enable();
+        UiBorder::enable();
     }
 };
+
 
 struct Label : UIFrame, TextField {
 
@@ -168,8 +174,10 @@ struct ImgButton : Button {
     template <typename... Args>
     ImgButton(Args... args): Button(args...) {
 
+        std::string path = TextField::to8(text32);
+
         unsigned char* a_data = stbi_load(
-            text.c_str(),
+            path.c_str(),
             &width,
             &height,
             &channels,
@@ -202,7 +210,7 @@ struct TextInput : Button {
 
     glm::vec4 clr_temp;
     bool taking_input = false;
-    std::string prev_text;
+    std::u32string prev_text;
     inline static int backspace_delay = 50;
    
     bool has_changed = false;
@@ -210,13 +218,13 @@ struct TextInput : Button {
     TextInput() {}
 
     void revert() {
-        text = prev_text;
+        changeText(prev_text);
         has_changed = false;
     }
 
     template<typename... Args>
     TextInput(Args... args) : Button(args...) {
-        prev_text = text;
+        prev_text = text32;
     }
 
 
@@ -261,32 +269,44 @@ struct TextInput : Button {
         has_changed = false;
 
         Button::update_interaction();
-        auto delay = [&]() {
-            backspace_delay--;
-            if (backspace_delay <= 0) {
-                text.pop_back();
-                backspace_delay = 5;
-            }
-            };
 
         if (taking_input) {
 
-            if (text.size() != 0) {
+            std::u32string new_text = text32;
+            auto delay = [&]() {
+                backspace_delay--;
+                if (backspace_delay <= 0) {
+                    new_text.pop_back();
+                    backspace_delay = 5;
+                }
+                };
+
+            if (chars_pressed.size() != 0) {
+            
+                dbg(chars_pressed);
+            }
+
+            if (text32.size() != 0) {
+
                 dbg(backspace_delay);
                 PROCESS(KEY_BACKSPACE,
 
-                    text.pop_back(); backspace_delay = 50,
+                    new_text.pop_back(); backspace_delay = 50,
                     delay(),
                     backspace_delay = 50);
             }
 
-            text += chars_pressed;
-            //dbg(taking_input, text, chars_pressed);
+            utf8::utf8to32(
+                chars_pressed.begin(), chars_pressed.end(),
+                std::back_inserter(new_text));
+            if (new_text != text32) changeText(new_text);
+            dbg(taking_input, TextField::to8(text32), TextField::to8(new_text),
+                chars_pressed);
 
             PROCESS(KEY_ESCAPE,
                 out_click(); revert(),
                 nofn(),
-                nofn());
+                nofn());;
 
             PROCESS(KEY_ENTER,
                 exit_input();,
@@ -323,48 +343,48 @@ struct NumInputs : TextInput {
 
     template<typename... Args>
     NumInputs(Args... args) : TextInput(args...) {
-        value = std::stof(text);
+        value = std::stof(TextField::to8(text32));
     }
 
     void revert() {
         TextInput::revert();
-        parse_float_full(text, value);
+        parse_float_full(TextField::to8(text32), value);
     }
 
     void on_click() {
         if (taking_input) return;
-        prev_text = text;
+        prev_text = text32;
         TextInput::on_click();
     }
 
 
     void change_value(float v) {
         
-        text = std::format("{:.4f}", v);
+        changeText( std::format("{:.4f}", v));
         value = v;
     }
 
     void change_value(std::string val) {
 
-        text = val;
+        changeText(val);
         float parsed = 0.f;
-        if (parse_float_full(text, parsed))
+        if (parse_float_full(TextField::to8(text32), parsed))
             value = parsed;
         else
-            text = prev_text;
+            changeText(prev_text);
 
 
     }
     
     void update_interaction() {
         TextInput::update_interaction();
-        if (has_changed) change_value(text);
+        if (has_changed) change_value(TextField::to8(text32));
     }
 
 
     void out_click() {
         if (!taking_input) return;
-        change_value(text);
+        change_value(TextField::to8(text32));
         TextInput::out_click();
     }
 
@@ -534,7 +554,7 @@ struct Slider : Interactable {
         if (min_l.has_changed ||
             max_l.has_changed ||
             val_l.has_changed) {
-
+            
             dbg(min_l.has_changed,
                 max_l.has_changed,
                 val_l.has_changed);
@@ -768,19 +788,5 @@ struct OptimizerPanel : Interactable {
         for (auto& b : buttons) b.draw();
         
     }
-
 };
 
-
-
-
-struct DropDown {
-    UIFrame frame;
-    TextInput input;
-    Layout layout;
-    std::vector <OptimizerPanel> options;
-
-    DropDown() {
-
-    }
-};
