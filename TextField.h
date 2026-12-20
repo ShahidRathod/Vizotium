@@ -8,7 +8,7 @@
 struct CharIter {
 
     glm::vec2 tpos;
-    glm::vec2 redge;
+    glm::vec2 tedge;
     float scale = 1;
     std::vector <Character> chrs_glyph;
     
@@ -20,10 +20,10 @@ struct CharIter {
 
         for (auto& i : text) chrs_glyph.push_back(Characters[i]);
 
-        glm::vec2 tpos = pos + edges / 10.f;
-        glm::vec2 tedge = edges - edges / 10.f;
+        tpos = pos + edges / 10.f;
+        tedge = edges - edges / 10.f;
+        scale = tedge.y / font_height;
 
-        float scale = tedge.y / font_height;
         float rendr_len = render_length_x(text);
         float len = rendr_len * scale;
 
@@ -38,22 +38,19 @@ struct CharIter {
     void draw(glm::vec4 color) {
 
         initiate_texture_program(color, 0);
-
-        for (auto& ch : chrs_glyph)
-        {
-
-            float xpos = tpos.x + ch.Bearing.x * scale;
-            float ypos = tpos.y - (ch.Size.y - ch.Bearing.y) * scale;
+        
+        glm::vec2 txt_cursr = tpos;
+        for (auto& ch : chrs_glyph) {
+            float xpos = txt_cursr.x + ch.Bearing.x * scale;
+            float ypos = txt_cursr.y - (ch.Size.y - ch.Bearing.y) * scale;
 
             float w = ch.Size.x * scale;
             float h = ch.Size.y * scale;
 
             draw_texture(glm::vec2(xpos, ypos), glm::vec2(w, h), ch.TextureID);
 
-
-            tpos.x += (ch.Advance >> 6) * scale; 
+            txt_cursr.x += (ch.Advance >> 6) * scale;
             // bitshift by 6 to get value in pixels (2^6 = 64)
-          
         }
     }
 
@@ -104,6 +101,7 @@ struct TextField {
         text32(std::move(str)),
         text_clr(t_clr),
         field(recb) {
+
         init_render_spec();
     }
 
