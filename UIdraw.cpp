@@ -14,12 +14,15 @@ UiQuadData d;
 TextField test;
 TextField testhat;
 TextField s_char;
+TextField span_test;
+UiQuadData span_test_qaud;
+
 UIFrame test_frame;
 
 void add_test_frame(UiQuadData& quad) {
 
     //UiQuadData test_quad = test.field;
-    
+    //quad.color = button_clr;
     test_frame = UIFrame{ quad };
 
 }
@@ -95,14 +98,24 @@ void UI_setup() {
     input.changeText(UNI_SQRT "g" UNI_HAT UNI_HLINE UNI_HLINE UNI_SUB_T UNI_SUM);
     input.draw();
 
-    test = TextField { { { 500,200 },{ 100,70 } ,{} },"m" };
+    test = TextField { { { 500,200 },{ 100,70 }  },"m" };
    
     s_char = single_char(U'c', { 600,200 }, 2);
     
     testhat = hat(s_char);
-  
+    UiQuadData span_test_qaud =
+    { { 400,200 },{ 100,30 } , button_clr };
+
+    span_test = TextField{ span_test_qaud,"span text" };
     //add_test_frame(s_char);
+
+    add_test_frame(span_test_qaud);
+
+    UiQuadData select_span = span_test.iter.text_span(2, 5);
+    select_span.color = button_clr_on;
+    add_test_frame(select_span);
 }
+
 
 
 void render_ui() {
@@ -133,6 +146,9 @@ void render_ui() {
 
     input.draw();
 
+
+
+    span_test.draw();
 
 }
 

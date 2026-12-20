@@ -11,14 +11,15 @@ struct CharIter {
     glm::vec2 tedge;
     float scale = 1;
     std::vector <Character> chrs_glyph;
-    
+    glm::vec2 pos, edges, txt_cusr;
 
     CharIter() {}
 
-    CharIter(glm::vec2 pos , glm::vec2 edges,std::u32string& text) {
-        
+    CharIter(glm::vec2 pos, glm::vec2 edges, std::u32string& text) {
 
-        for (auto& i : text) chrs_glyph.push_back(Characters[i]);
+
+        for (auto& i : text)
+            chrs_glyph.push_back(Characters[i]);
 
         tpos = pos + edges / 10.f;
         tedge = edges - edges / 10.f;
@@ -35,25 +36,77 @@ struct CharIter {
         tpos = pos + edges / 2.f - glm::vec2(len, font_height * scale / 2) / 2.f;
     }
 
+    void iterate_char(CharMetric& metric, int i) {
+
+        Character ch = chrs_glyph[i];
+        float xpos = metric.txt_cursr.x + ch.Bearing.x * scale;
+        float ypos = metric.txt_cursr.y - (ch.Size.y - ch.Bearing.y) * scale;
+
+        float w = ch.Size.x * scale;
+        float h = ch.Size.y * scale;
+
+
+        glm::vec2 nxt_txt_cursr = metric.txt_cursr;
+        nxt_txt_cursr.x += (ch.Advance >> 6) * scale;
+
+        metric = {
+            glm::vec2(xpos, ypos),
+            glm::vec2(w, h),
+            nxt_txt_cursr
+        };
+    }
+
     void draw(glm::vec4 color) {
 
         initiate_texture_program(color, 0);
-        
-        glm::vec2 txt_cursr = tpos;
-        for (auto& ch : chrs_glyph) {
-            float xpos = txt_cursr.x + ch.Bearing.x * scale;
-            float ypos = txt_cursr.y - (ch.Size.y - ch.Bearing.y) * scale;
 
-            float w = ch.Size.x * scale;
-            float h = ch.Size.y * scale;
+        CharMetric metric;
+        metric.txt_cursr = tpos;
 
-            draw_texture(glm::vec2(xpos, ypos), glm::vec2(w, h), ch.TextureID);
+        for (int i = 0; i < chrs_glyph.size(); i++) {
 
-            txt_cursr.x += (ch.Advance >> 6) * scale;
-            // bitshift by 6 to get value in pixels (2^6 = 64)
+            iterate_char(metric, i);
+            draw_char_texture(metric, chrs_glyph[i].TextureID);
+
         }
+
     }
 
+    UiQuadData text_span(int st = 0, int end = -1) {
+
+        if (end == -1) end = chrs_glyph.size();
+
+        UiQuadData res;
+        
+        float up_bound = 0; // screen space loweest corrds;
+        float& low_bound = res.pos.y;
+
+        CharMetric metric;
+
+        metric.txt_cursr = tpos;
+        res.pos.x = tpos.x;
+
+        for (int i = st; i < end; i++) {
+
+            iterate_char(metric, i);
+            metric.edges;
+
+            if (metric.pos.y < low_bound || i==st) {
+                low_bound = metric.pos.y;
+            }
+
+            float h = metric.pos.y + metric.edges.y;
+            if (h > up_bound || i==st) {
+                up_bound = h;
+            }
+
+        }
+
+        res.edges.y = up_bound - low_bound;
+        res.edges.x = metric.txt_cursr.x - res.pos.x;
+
+        return res;
+    }
 };
 
 struct TextField {
@@ -133,19 +186,6 @@ struct TextField {
 
     }
 
-
-    
-    UiQuadData text_span(int st = 0, int end = -1) {
-        if (end == -1) end = text32.size();
-
-        UiQuadData res;
-        for (int i = st; i < end; i++)
-        {
-
-        }
-
-        return res;
-    }
 };
 
 

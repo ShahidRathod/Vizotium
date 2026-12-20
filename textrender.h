@@ -198,7 +198,10 @@ void initiate_texture_program(glm::vec3 color,int tex_type) {
 
 }
 
-void draw_texture(glm::vec2 pos,glm::vec2 edges,GLuint tex) {
+
+
+void draw_texture(glm::vec2 pos,glm::vec2 edges,
+    GLuint texture_id) {
 
     const glm::vec2 tl = pos + glm::vec2(0, edges.y);
     const glm::vec2 br = pos + edges;
@@ -218,11 +221,19 @@ void draw_texture(glm::vec2 pos,glm::vec2 edges,GLuint tex) {
     // dbg_iter_multi((float*)quad_vbo.data, 4 * 6, 4);
     // character we want to render
 
-    glBindTexture(GL_TEXTURE_2D, tex);
+    glBindTexture(GL_TEXTURE_2D, texture_id);
     glDrawArrays(GL_TRIANGLES, 0, 6);
 }
 
+struct CharMetric {
+    glm::vec2 pos, edges, txt_cursr;
 
+};
+
+void draw_char_texture(CharMetric chr_metric, GLuint texture_id) {
+
+    draw_texture(chr_metric.pos, chr_metric.edges, texture_id);
+}
 
 
 
