@@ -5,6 +5,18 @@
 #include "TextField.h"
 
 
+
+struct SpclChar {
+    Character chr;
+    UiQuadData tex_quad;
+
+};
+
+
+std::vector <SpclChar> spcl_text;
+
+void add_test_frame(UiQuadData& test);
+
 TextField single_char(char32_t c,glm::vec2 pos,float scale) {
     Character ch = Characters[c];
     std::u32string text;

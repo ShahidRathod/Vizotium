@@ -16,13 +16,14 @@ TextField testhat;
 TextField s_char;
 UIFrame test_frame;
 
-void add_test_frame(TextField& test) {
+void add_test_frame(UiQuadData& quad) {
 
-    UiQuadData test_quad = test.field;
-    test_quad.color = button_clr;
-    test_frame = UIFrame{ test_quad };
+    //UiQuadData test_quad = test.field;
+    
+    test_frame = UIFrame{ quad };
 
 }
+
 void UI_setup() {
 
     init_quad();
@@ -99,8 +100,7 @@ void UI_setup() {
     s_char = single_char(U'c', { 600,200 }, 2);
     
     testhat = hat(s_char);
-    add_test_frame(test);
-    add_test_frame(testhat);
+  
     //add_test_frame(s_char);
 }
 

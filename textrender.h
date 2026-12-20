@@ -173,7 +173,7 @@ void setup_text_program() {
     glEnableVertexAttribArray(0);
 }
 
-int render_len(std::u32string str) {
+int render_length_x(std::u32string str) {
     int len = 0;
     for (char c : str) {
         len += (Characters[c].Advance) >> 6;
@@ -182,6 +182,10 @@ int render_len(std::u32string str) {
 }
 
 void initiate_texture_program(glm::vec3 color,int tex_type) {
+
+
+    projec = glm::ortho(0.0f, winwidth, 0.0f, winheight);
+    quad_vbo.bind();
 
     glUseProgram(text_program);
     glUniform3fv(text_colorLoc, 1, glm::value_ptr(color));
@@ -220,62 +224,5 @@ void draw_texture(glm::vec2 pos,glm::vec2 edges,GLuint tex) {
 
 
 
-
-
-void RenderText(std::u32string text, glm::vec2 pos, glm::vec2 edge,
-    glm::vec3 color) {
-
-    
-    // dbg(text);
-   
-
-    glm::vec2 tpos = pos + edge / 10.f;
-    glm::vec2 tedge = edge - edge / 10.f;
-
-    float scale = tedge.y / font_height;
-    float rendr_len = render_len(text);
-    float len = rendr_len * scale;
-
-    if (len > tedge.x) {
-        scale = tedge.x / rendr_len;
-        len = rendr_len * scale;
-    }
-
-    tpos = pos + edge / 2.f - glm::vec2(len, font_height * scale / 2) / 2.f;
-    projec = glm::ortho(0.0f, winwidth, 0.0f, winheight);
-
-    quad_vbo.bind();
-
-    initiate_texture_program(color, 0);
-
-    // iterate through all characters
-
-    for (char32_t& c : text) {
-
-        // dbg(c, x, y);
-        Character ch = Characters[c];
-
-        float xpos = tpos.x + ch.Bearing.x * scale;
-        float ypos = tpos.y - (ch.Size.y - ch.Bearing.y) * scale;
-
-        float w = ch.Size.x * scale;
-        float h = ch.Size.y * scale;
-
-        // update VBO for each character
-        // dbg_iter_multi((float*)(&vertices), 4 * 6, 4);
-        // memcpy(quad_vbo.data, vertices, 6 * sizeof(glm::vec4));
-        
-
-        draw_texture(glm::vec2(xpos, ypos), glm::vec2(w, h), ch.TextureID);
-
-        // now advance cursors for next glyph (note that advance is number of
-        // 1/64 pixels)
-
-
-        tpos.x += (ch.Advance >> 6) *
-            scale; // bitshift by 6 to get value in pixels (2^6 = 64)
-        // x += 50;
-    }
-}
 
 
