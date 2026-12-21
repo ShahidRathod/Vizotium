@@ -58,8 +58,8 @@ struct CharIter {
 
     void draw(glm::vec4 color) {
 
-        initiate_texture_program(color, 0);
-
+        initiate_texture_program(0);
+        uplaod_text_color(color);
         CharMetric metric;
         metric.txt_cursr = tpos;
 
@@ -75,7 +75,7 @@ struct CharIter {
     UiQuadData text_span(int st = -1, int end = -1) {
 
        
-        if (st == -1) end = 0;
+        if (st == -1) st = 0;
         if (end == -1) end = chrs_glyph.size();
 
         UiQuadData res;
@@ -86,6 +86,7 @@ struct CharIter {
         CharMetric metric;
         metric.txt_cursr = tpos;
 
+        res.pos.x = metric.txt_cursr.x;
 
         for (int i = 0; i < end; i++) {
 

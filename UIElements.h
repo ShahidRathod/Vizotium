@@ -194,7 +194,9 @@ struct ImgButton : Button {
 
     void draw() {
         if (is_active) {    
-            initiate_texture_program(glm::vec3(1), 0);
+            initiate_texture_program( 0);
+            uplaod_text_color(glm::vec4{ 1 }); 
+            // color of button texture is full white 
             draw_texture(Pos(), Edges(), tex);
         }
     }
@@ -661,7 +663,8 @@ struct ColorSlider : Track {
 
     void draw() {
 
-        initiate_texture_program(glm::vec3(0), 1);
+        initiate_texture_program(1);
+        uplaod_text_color(glm::vec4(0));
         // color is irreleveant here
         draw_texture(frame.Pos(), frame.Edges(), tex);
     }

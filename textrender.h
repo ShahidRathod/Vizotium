@@ -181,14 +181,13 @@ int render_length_x(std::u32string str) {
     return len;
 }
 
-void initiate_texture_program(glm::vec3 color,int tex_type) {
+void initiate_texture_program(int tex_type) {
 
 
     projec = glm::ortho(0.0f, winwidth, 0.0f, winheight);
     quad_vbo.bind();
 
     glUseProgram(text_program);
-    glUniform3fv(text_colorLoc, 1, glm::value_ptr(color));
     glUniform1i(font_textureLoc, 0);
     glUniform1i(tex_typeLoc, tex_type);
 
@@ -198,7 +197,9 @@ void initiate_texture_program(glm::vec3 color,int tex_type) {
 
 }
 
-
+void uplaod_text_color(glm::vec3 color) {
+    glUniform3fv(text_colorLoc, 1, glm::value_ptr(color));
+}
 
 void draw_texture(glm::vec2 pos,glm::vec2 edges,
     GLuint texture_id) {
