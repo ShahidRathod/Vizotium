@@ -35,6 +35,9 @@
 #define UNI_SUB_X U"\u2093"
 #define UNI_HLINE U"\u2500"
 
+//#define UNI_HLINE U"-"
+
+//#define UNI_HLINE U"\u2501"
 
 #define UNI_ALL { \
     UNI_HAT, UNI_THETA, UNI_SQRT, UNI_PI, UNI_SUM, UNI_INF, \
