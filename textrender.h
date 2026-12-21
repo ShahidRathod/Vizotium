@@ -29,7 +29,14 @@ void init_font_face() {
             << std::endl;
     }
 
-    FT_Error error = FT_New_Face(ft, "C:/Windows/Fonts/consola.ttf", 0, &face);
+    FT_Error error = FT_New_Face(
+        ft,
+        R"(C:\Users\sufiy\source\repos\Vizotium\Vizotium\Dejavumono.ttf)",
+        0,
+        &face
+    );
+
+    FT_Select_Charmap(face, FT_ENCODING_UNICODE);
 
     if (error) {
         std::cerr << "ERROR::FREETYPE: Failed to load Consolas. Error: "
@@ -175,7 +182,7 @@ void setup_text_program() {
 
 int render_length_x(std::u32string str) {
     int len = 0;
-    for (char c : str) {
+    for (char32_t c : str) {
         len += (Characters[c].Advance) >> 6;
     }
     return len;

@@ -33,7 +33,7 @@
 #define UNI_SUB_S U"\u209B"
 #define UNI_SUB_T U"\u209C"
 #define UNI_SUB_X U"\u2093"
-#define UNI_HLINE U"─"
+#define UNI_HLINE U"\u2500"
 
 
 #define UNI_ALL { \
@@ -42,7 +42,7 @@
     UNI_SUB_0, UNI_SUB_1, UNI_SUB_2, UNI_SUB_3, UNI_SUB_4, \
     UNI_SUB_5, UNI_SUB_6, UNI_SUB_7, UNI_SUB_8, UNI_SUB_9, \
     UNI_SUB_A, UNI_SUB_E, UNI_SUB_H, UNI_SUB_K, UNI_SUB_L, \
-    UNI_SUB_M, UNI_SUB_N, UNI_SUB_P, UNI_SUB_S, UNI_SUB_T, UNI_SUB_X \
+    UNI_SUB_M, UNI_SUB_N, UNI_SUB_P, UNI_SUB_S, UNI_SUB_T, UNI_SUB_X ,UNI_HLINE\
 }
 
 std::vector<std::u32string> unicode_chars = UNI_ALL;

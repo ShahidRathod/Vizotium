@@ -45,7 +45,6 @@ struct CharIter {
         float w = ch.Size.x * scale;
         float h = ch.Size.y * scale;
 
-
         glm::vec2 nxt_txt_cursr = metric.txt_cursr;
         nxt_txt_cursr.x += (ch.Advance >> 6) * scale;
 

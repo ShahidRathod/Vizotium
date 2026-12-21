@@ -12,6 +12,7 @@ ColorSlider clr_select;
 UiQuadData d;
 
 TextField test;
+TextField demon;
 
 /*TextField testhat;
 TextField s_char;
@@ -21,11 +22,11 @@ UiQuadData span_test_qaud;
 
 UIFrame test_frame;
 
-void add_test_frame(UiQuadData& quad) {
+void add_test_frame(UiQuadData quad) {
 
     //UiQuadData test_quad = test.field;
     //quad.color = button_clr;
-    test_frame = UIFrame{ quad };
+    //test_frame = UIFrame{ quad };
 
 }
 
@@ -100,8 +101,14 @@ void UI_setup() {
     input.changeText(UNI_SQRT "g" UNI_HAT UNI_HLINE UNI_HLINE UNI_SUB_T UNI_SUM);
     input.draw();
 
-    test = TextField { { { 500,200 },{ 100,70 }  },"m" };
-   
+    test = TextField { { { 500,200 },{ 100,700}  },"hello" };
+    demon = denominator(test, "world",10);
+
+    superscript('2', test, 0);
+    hat(test, 1);
+
+    sqrt(test, 0);
+
     /*
     testhat = hat(s_char);
     UiQuadData span_test_qaud =
@@ -128,12 +135,9 @@ void render_ui() {
 
     draw_widgets();
 
-
     test.draw();
-    testhat.draw();
-    s_char.draw();
-
-
+    demon.draw();
+    draw_math_symbls();
     for (auto& b : buttons) {
         b.draw();
     }
@@ -147,10 +151,6 @@ void render_ui() {
     }
 
     input.draw();
-
-
-
-    span_test.draw();
 
 }
 
