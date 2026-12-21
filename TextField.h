@@ -72,8 +72,10 @@ struct CharIter {
 
     }
 
-    UiQuadData text_span(int st = 0, int end = -1) {
+    UiQuadData text_span(int st = -1, int end = -1) {
 
+       
+        if (st == -1) end = 0;
         if (end == -1) end = chrs_glyph.size();
 
         UiQuadData res;
@@ -82,24 +84,26 @@ struct CharIter {
         float& low_bound = res.pos.y;
 
         CharMetric metric;
-
         metric.txt_cursr = tpos;
-        res.pos.x = tpos.x;
 
-        for (int i = st; i < end; i++) {
+
+        for (int i = 0; i < end; i++) {
 
             iterate_char(metric, i);
-            metric.edges;
 
-            if (metric.pos.y < low_bound || i==st) {
-                low_bound = metric.pos.y;
+            if (i >= st) {
+                if (metric.pos.y < low_bound || i == st) {
+                    low_bound = metric.pos.y;
+                }
+
+                float h = metric.pos.y + metric.edges.y;
+                if (h > up_bound || i == st) {
+                    up_bound = h;
+                }
             }
-
-            float h = metric.pos.y + metric.edges.y;
-            if (h > up_bound || i==st) {
-                up_bound = h;
+            else {
+                res.pos.x = metric.txt_cursr.x;
             }
-
         }
 
         res.edges.y = up_bound - low_bound;

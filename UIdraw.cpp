@@ -12,10 +12,12 @@ ColorSlider clr_select;
 UiQuadData d;
 
 TextField test;
-TextField testhat;
+
+/*TextField testhat;
 TextField s_char;
 TextField span_test;
 UiQuadData span_test_qaud;
+*/
 
 UIFrame test_frame;
 
@@ -100,8 +102,7 @@ void UI_setup() {
 
     test = TextField { { { 500,200 },{ 100,70 }  },"m" };
    
-    s_char = single_char(U'c', { 600,200 }, 2);
-    
+    /*
     testhat = hat(s_char);
     UiQuadData span_test_qaud =
     { { 400,200 },{ 100,30 } , button_clr };
@@ -111,9 +112,10 @@ void UI_setup() {
 
     add_test_frame(span_test_qaud);
 
-    UiQuadData select_span = span_test.iter.text_span(2, 5);
+    UiQuadData select_span = span_test.iter.text_span(4);
     select_span.color = button_clr_on;
     add_test_frame(select_span);
+    */
 }
 
 
