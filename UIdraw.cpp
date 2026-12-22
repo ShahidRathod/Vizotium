@@ -56,7 +56,6 @@ void UI_setup() {
 
     optimizer_panels.emplace_back(
         glm::vec3{ 200, 100, 0 },
-        60,
         OptimizerType::Plain
     );
 
@@ -103,69 +102,6 @@ void UI_setup() {
     input.changeText(UNI_SQRT "g" UNI_HAT UNI_HLINE UNI_HLINE UNI_SUB_T UNI_SUM);
     input.draw();
     
-
-    // ===================== VIZOTIUM LOGO =====================
-    // Translucent label pinned to the top-right corner.
-
-    logo_texts.clear();
-    math_symbols.clear();
-
-    const glm::vec4 accent = glm::vec4(0.35f, 0.80f, 1.00f, 1.f);
-    const glm::vec4 word_clr = glm::vec4(0.95f, 0.97f, 1.00f, 1.f);
-
-    UiQuadData panel = {
-        { 1045, 620 }, { 205, 75 },
-        glm::vec4(0.04f, 0.07f, 0.14f, 0.55f)
-    };
-
-    logo_halo = UiQuad{
-        UiQuadData{
-            panel.pos - glm::vec2(4.5f),
-            panel.edges + glm::vec2(9.f),
-            glm::vec4(0.25f, 0.65f, 1.f, 0.10f)
-        }
-    };
-
-    logo_panel = UIFrame{ panel, 1.f };
-    logo_panel.changeBorderColor(glm::vec4(0.35f, 0.80f, 1.00f, 0.85f));
-
-    // Wordmark: accent hats over "o" and "u", plus stacked scripts after "m".
-    TextField word{ { { 1058, 647 }, { 179, 38 } }, "Vizotium", word_clr };
-
-    word.text_clr = accent;
-    superscript(word, 7, U'2');
-    subscript(word, 7, U'n');
-    hat(word, 3);
-    hat(word, 6);
-    word.text_clr = word_clr;
-
-    UiQuadData word_span = word.iter.text_span();
-
-    math_symbols.push_back(make_line(
-        { word_span.pos.x, word_span.pos.y - 4.f },
-        word_span.edges.x,
-        word_span.edges.y * 0.6f,
-        accent));
-
-    logo_texts.push_back(word);
-
-    // Ornament row: Sigma with scripts, pi-hat r squared, sqrt(a^2 + b^2).
-    TextField sigma{ { { 1058, 628 }, { 36, 22 } }, UNI_SUM, accent };
-    superscript(sigma, 0, U'n');
-    subscript(sigma, 0, U'i');
-    logo_texts.push_back(sigma);
-
-    TextField pi_tag{ { { 1105, 628 }, { 32, 22 } }, UNI_PI "r", accent };
-    superscript(pi_tag, 1, U'2');
-    hat(pi_tag, 0);
-    logo_texts.push_back(pi_tag);
-
-    TextField tag{ { { 1145, 628 }, { 92, 22 } }, "a + b", accent };
-    superscript(tag, 0, U'2');
-    superscript(tag, 4, U'2');
-    sqrt(tag, 0, 5);
-    logo_texts.push_back(tag);
-
 }
 
 

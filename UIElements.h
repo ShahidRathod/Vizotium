@@ -149,6 +149,7 @@ struct Button : Interactable, Label {
 
 
     void on_hover_enter() {
+
         Color() = on_color;
         changeBorderColor(border_on_clr);
     }
@@ -171,10 +172,7 @@ struct ImgButton : Button {
 
     ImgButton() {}
 
-    template <typename... Args>
-    ImgButton(Args... args): Button(args...) {
-
-        std::string path = TextField::to8(text32);
+    void load_texture(std::string path) {
 
         unsigned char* a_data = stbi_load(
             path.c_str(),
@@ -189,6 +187,14 @@ struct ImgButton : Button {
             std::cout << RED << "Failed to load image\n" << RESET;
 
         generate_texture(tex, a_data, width, height, GL_RED, GL_RGB);
+
+    }
+
+    template <typename... Args>
+    ImgButton(Args... args): Button(args...) {
+
+        std::string path = TextField::to8(text32);
+        load_texture(path);
 
     }
 
@@ -222,6 +228,11 @@ struct TextInput : Button {
     void revert() {
         changeText(prev_text);
         has_changed = false;
+    }
+
+    TextInput(std::string text) {
+        changeText(text);
+        prev_text = text32;
     }
 
     template<typename... Args>
@@ -507,6 +518,7 @@ struct Slider : Interactable {
         auto input_color= [&](NumInputs& inp) {
             inp.off_color = inp.border_off_clr = glm::vec4(0);
             inp.changeBorderColor(glm::vec4(0));
+            inp.changeColor(glm::vec4(0));
             };
 
         
@@ -581,9 +593,11 @@ struct Slider : Interactable {
         min_sep.draw();
         val_l.draw();
         max_sep.draw();
-
         min_l.draw();
         max_l.draw();
+
+        glm::vec4 clr = min_l.Color();
+        dbg_iter(clr, 4);
 
     }
 
@@ -686,6 +700,7 @@ struct OptimizerPanel : Interactable {
     static constexpr int pause= 2;
     static constexpr int reset= 3;
     static constexpr int exit_btn = 4;
+    inline static constexpr float height = 60;
 
     std::array <ImgButton, nobuttons> buttons;
     bool expanded = false;
@@ -708,52 +723,57 @@ struct OptimizerPanel : Interactable {
         }
     }
     
-    OptimizerPanel(glm::vec3 pos, float height, OptimizerType t) {
-        type = t;
+    static constexpr glm::vec2 span() {
+        return  glm::vec2 ((8.5 * height) / 1.5, (3 * height) / 1.5);
+    }
 
-        glm::vec2 span_edge((8.5 * height) / 1.5, (3 * height) / 1.5);
 
+    void update_layout(glm::vec2 pos) {
+
+        glm::vec2 span_edge = span();
         panel_span = { pos,span_edge,button_clr };
-        
-        UiQuadData frame_quad({}, {}, button_clr);
-     
 
+        UIFrame frame;
         Layout base_layout{
             Ratio{ 1 },
             Ratio{ 2 ,1 },
             panel_span
         };
 
-        frame = UIFrame{ frame_quad };
-
         base_layout.interate_n_apply(frame);
-        
         Layout panel_layout{
-           Ratio{ 4,1,1,1,1,1 },
-           Ratio{ 1 },
-           base_layout.iterate()
+            Ratio{ 4,1,1,1,1,1 },
+            Ratio{ 1 },
+            base_layout.iterate()
         };
 
-        
+        panel_layout.interate_n_apply(name);
 
-        name = TextInput(
-            panel_layout.iterate(),
-            give_optimizer_string(type));
+        for (auto& btn : buttons)
+        {
+            panel_layout.interate_n_apply(btn);
+        }
 
+    }
 
+    OptimizerPanel(glm::vec3 pos, OptimizerType t) {
 
-        auto make_button = [&](std::string name) {
-            return  ImgButton{ panel_layout.iterate(),
-                R"(button textures\)" + name + ".png" };
+        type = t;
 
+        glm::vec2 span_edge = span();
+        name = TextInput(give_optimizer_string(type));
+
+        auto make_button = [&](int i ,std::string name) {
+            return  buttons[i].load_texture(R"(button textures\)" + name + ".png");
             };
 
-        buttons[color_btn] = make_button("color icon");
-        buttons[play] = make_button("play");
-        buttons[pause] = make_button("pause");
-        buttons[reset] = make_button("reset");
-        buttons[exit_btn] = make_button("exit");
-     
+        make_button(color_btn, "color icon");
+        make_button(pause, "pause");
+        make_button(reset, "reset");
+        make_button(exit_btn, "exit");
+
+
+        update_layout(pos);
         collapse();
 
     }
@@ -791,5 +811,54 @@ struct OptimizerPanel : Interactable {
         for (auto& b : buttons) b.draw();
         
     }
+};
+
+
+struct DropDown : Interactable {
+    std::vector <OptimizerPanel> panels;
+    glm::vec2 pos;
+   
+    DropDown(glm::vec2 p) {
+
+        pos = p;
+    }
+
+    bool contains_cursor() {
+        for (auto& p : panels) {
+            if (p.contains_cursor()) return true;
+        }
+        return false;
+    }
+
+    void update_layout(int i) {
+
+    }
+
+    void on_hover_enter() {
+        int i = 0;
+        int sz = panels.size();
+        for (;i < sz ;i++) {
+            if (panels[i].contains_cursor()) break;
+        }
+
+        Ratio vertical_ratio =
+            Ratio{ 1 } * i +
+            Ratio{ 3 } +
+            Ratio{ 1 } * (sz - i);
+
+        glm::vec2 span = OptimizerPanel::span();
+        span.y *= -sz;
+
+        UiQuadData full_span = { pos,span,{} };
+
+        Layout layout(Ratio{ 1 }, vertical_ratio, full_span);
+
+        for (auto& p : panels)
+        {
+            p.update_layout(layout.iterate().pos);
+        }
+
+    }
+ 
 };
 

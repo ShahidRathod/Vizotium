@@ -2,14 +2,14 @@
 
 #include "UIrender.h"
 
-
 struct Ratio {
-    std::vector <float> values;
+    std::vector<float> values;
     float scale;
+
     Ratio() {}
 
     void normalize() {
-        float scale = std::accumulate(values.begin(), values.end(), 0.f);
+        scale = std::accumulate(values.begin(), values.end(), 0.f);
         for (auto& i : values) i /= scale;
     }
 
@@ -18,7 +18,6 @@ struct Ratio {
         normalize();
     }
 
-
     Ratio(std::initializer_list<float> v) {
         values = v;
         normalize();
@@ -26,37 +25,34 @@ struct Ratio {
 
     float& operator[](size_t i) { return values[i]; }
 
-    float sum () {
+    float sum() {
         return scale;
     }
 
-    Ratio(Ratio& r) {
-        values = r.values;
+    Ratio(const Ratio&) = default;
+    Ratio(Ratio&&) noexcept = default;
+
+    Ratio operator+ (const Ratio& r) {
+        std::vector<float> new_vals(values.size());
+
+        for (size_t i = 0; i < values.size(); i++)
+            new_vals[i] = values[i] + r.values[i];
+
+        return Ratio{ new_vals };
     }
-
-
-    Ratio(Ratio&& r) {
-        values = std::move(r.values);
-    }
-
 
     Ratio operator* (int m) {
-
-
         int new_size = values.size() * m;
         std::vector<float> new_vals(new_size);
 
         for (int i = 0; i < new_size; i++)
-        {
             new_vals[i] = values[i % values.size()];
-        }
 
         dbg_iter(new_vals, new_size);
 
         return Ratio{ new_vals };
     }
 };
-
 void add_padding(UiQuadData& quad,float pad) {
     glm::vec2 padding(pad);
     quad.edges -= padding;

@@ -36,7 +36,15 @@ struct UiQuad {
     UiQuadData data_cpy;
     bool is_active  = true;
 
-    UiQuad() {}
+    UiQuad() {
+        if (widget_size >= widgets_n) {
+            throw std::length_error("INCREASE : widgets_n");
+        }
+
+        indx = widget_size;
+        widget_size++;
+
+    }
 
     void disable() {
         if (is_active) {
@@ -60,14 +68,7 @@ struct UiQuad {
     
     UiQuad(UiQuadData recb) {
 
-        if (widget_size >= widgets_n) {
-            throw std::length_error("INCREASE : widgets_n");
-        }
-
-        indx = widget_size;
-
         widget_vbo.data[widget_size] = recb;
-        widget_size++;
         dbg(indx);
         //dbg_iter(Color(), 4);
 
