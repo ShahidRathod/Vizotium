@@ -153,19 +153,19 @@ void superscript(TextField& text, int i, char32_t c) {
     script(text, i, c, true);
 }
 
-TextField divide(TextField text,std::u32string denom_str,float gap) {
+TextField divide(TextField numr,std::u32string denom_str,float gap) {
 
-    float text_scale = text.iter.scale;
+    float text_scale = numr.iter.scale;
     float d_len = render_length_x(denom_str) * text_scale;
     float d_height = font_height * text_scale;
 
-    TextField demon = {
+    TextField denom = {
         { { 0,0 },{ d_len,d_height },{} },
         denom_str,
-        text.text_clr };
+        numr.text_clr };
 
 
-    UiQuadData span = text.iter.text_span();
+    UiQuadData span = numr.iter.text_span();
 
     add_test_frame(span);
     float gap_px = (gap + 0.5) * span.edges.y;
@@ -174,16 +174,24 @@ TextField divide(TextField text,std::u32string denom_str,float gap) {
     
     glm::vec2 demon_pos = line_pos;
     demon_pos.y -=  d_height;
-    demon.changePos(demon_pos);
+    denom.changePos(demon_pos);
 
 
-    float line_len = span.edges.x;
-    SpclChar line = make_line(line_pos, line_len, text.iter.scale, text.text_clr);
+    bool n_longer = 0;
+    if (span.edges.x > d_len) n_longer = 1;
+    float line_len = n_longer ? span.edges.x : d_len;
+
+    SpclChar line = make_line(line_pos, line_len, numr.iter.scale, numr.text_clr);
+
+    TextField& shift = (n_longer ? denom : numr);
+    glm::vec2 shift_pos = shift.iter.pos;
+    shift_pos.x += (line_len - shift.iter.edges.x) / 2;
+    shift.changePos(shift_pos);
 
     stretch_line_x(line, 0.1);
 
     math_symbols.push_back(line);
-    return demon;
+    return denom;
 }
 
 void draw_math_symbls() {

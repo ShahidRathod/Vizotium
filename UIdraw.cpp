@@ -11,8 +11,7 @@ ColorSlider clr_select;
 
 UiQuadData d;
 
-TextField test;
-TextField demon;
+std::vector<TextField> stress_texts;
 
 /*TextField testhat;
 TextField s_char;
@@ -102,39 +101,97 @@ void UI_setup() {
     input.draw();
     
 
-    test = TextField{ { { 500,200 },{ 300,180 } },"hello vizotium" };
+    // ===================== MATH STRESS SCENE =====================
+    // Everything below is observation-only: each row stresses one helper
+    // with different text lengths and field sizes.
 
-    hat(test, 0);
-    
-    subscript(test, 0, 't');
-    superscript(test, 3, 't');
-    
-    sqrt(test, 0, 4);
-    
-    //add_test_frame(test.iter.text_span(0, 6));
-    
-    demon = divide(test, U"world", 0);
+    stress_texts.clear();
+    math_symbols.clear();
 
-    /*
-    test = TextField { { { 500,200 },{ 100,700}  },"hello" };
-    demon = denominator(test, "world",10);
+    auto add = [&](TextField f) {
+        stress_texts.push_back(f);
+    };
 
-    superscript('2', test, 0);
-    /*
-    * 
-    testhat = hat(s_char);
-    UiQuadData span_test_qaud =
-    { { 400,200 },{ 100,30 } , button_clr };
+    auto add_divide = [&](TextField f, std::u32string denom, float gap) {
+        stress_texts.push_back(f);
+        stress_texts.push_back(divide(f, denom, gap));
+    };
 
-    span_test = TextField{ span_test_qaud,"span text" };
-    //add_test_frame(s_char);
+    // --- Row A: hats on single chars, mid, last, and long text ---
+    { TextField f{ { { 30, 620 }, { 80, 70 } }, "m" };
+      hat(f, 0); add(f); }
 
-    add_test_frame(span_test_qaud);
+    { TextField f{ { { 140, 620 }, { 140, 70 } }, "ab" };
+      hat(f, 1); add(f); }
 
-    UiQuadData select_span = span_test.iter.text_span(4);
-    select_span.color = button_clr_on;
-    add_test_frame(select_span);
-    */
+    { TextField f{ { { 310, 620 }, { 220, 70 } }, "hello" };
+      hat(f, 0); hat(f, 4); add(f); }
+
+    { TextField f{ { { 560, 620 }, { 260, 70 } }, "vizotium" };
+      hat(f, 3); add(f); }
+
+    { TextField f{ { { 850, 620 }, { 300, 70 } }, "x y z" };
+      hat(f, 0); hat(f, 2); hat(f, 4); add(f); }
+
+    // --- Row B: sub/superscripts on first/middle/last, stacked, unicode ---
+    { TextField f{ { { 30, 485 }, { 90, 70 } }, "m" };
+      subscript(f, 0, 't'); superscript(f, 0, '2'); add(f); }
+
+    { TextField f{ { { 150, 485 }, { 160, 70 } }, "xyz" };
+      subscript(f, 0, 'a'); superscript(f, 2, 'b'); add(f); }
+
+    { TextField f{ { { 340, 485 }, { 200, 70 } }, "hello" };
+      subscript(f, 2, 't'); superscript(f, 2, '3'); add(f); }
+
+    { TextField f{ { { 570, 485 }, { 240, 70 } }, UNI_PI "r" UNI_THETA };
+      superscript(f, 0, '2'); subscript(f, 2, 'x'); add(f); }
+
+    { TextField f{ { { 840, 485 }, { 220, 70 } }, "Ab12" };
+      superscript(f, 0, '2'); subscript(f, 1, 'n'); add(f); }
+
+    // --- Row C: sqrt over single char, partial ranges, full range ---
+    { TextField f{ { { 50, 350 }, { 90, 70 } }, "m" };
+      sqrt(f, 0); add(f); }
+
+    { TextField f{ { { 170, 350 }, { 220, 70 } }, "abcdef" };
+      sqrt(f, 0, 3); add(f); }
+
+    { TextField f{ { { 420, 350 }, { 220, 70 } }, "abcdef" };
+      sqrt(f, 3, 6); add(f); }
+
+    { TextField f{ { { 670, 350 }, { 240, 70 } }, "abcdef" };
+      sqrt(f, 1, 5); add(f); }
+
+    { TextField f{ { { 940, 350 }, { 300, 70 } }, "long text" };
+      sqrt(f); add(f); }
+
+    // --- Row D: divide with short/long denominators and different gaps ---
+    add_divide(TextField{ { { 50, 215 }, { 120, 70 } }, "1" }, U"2", 0.f);
+
+    add_divide(TextField{ { { 210, 215 }, { 180, 70 } }, "hello" }, U"world", 0.3f);
+
+    add_divide(TextField{ { { 430, 215 }, { 220, 70 } }, "x" }, U"longer", 0.1f);
+
+    add_divide(TextField{ { { 700, 215 }, { 240, 70 } }, "numerator" }, U"d", 0.8f);
+
+    add_divide(TextField{ { { 980, 215 }, { 220, 70 } }, UNI_SUM "i" }, U"n", 0.5f);
+
+    // --- Row E: combinations and edge cases ---
+    { TextField f{ { { 40, 60 }, { 200, 55 } }, "x" };
+      superscript(f, 0, '2'); sqrt(f, 0, 1); add(f); }
+
+    { TextField f{ { { 290, 60 }, { 240, 55 } }, "abc" };
+      hat(f, 1); subscript(f, 1, 't'); sqrt(f, 0, 3); add(f); }
+
+    { TextField f{ { { 580, 60 }, { 70, 40 } }, "ab" };
+      sqrt(f, 0, 2); add(f); }
+
+    { TextField f{ { { 720, 60 }, { 300, 55 } }, "wide field text" };
+      hat(f, 0); superscript(f, 5, '2'); add(f); }
+
+    { TextField f{ { { 1060, 60 }, { 180, 55 } }, "q" };
+      hat(f, 0); subscript(f, 0, 't'); superscript(f, 0, '2');
+      sqrt(f, 0, 1); add(f); }
 }
 
 
@@ -147,8 +204,9 @@ void render_ui() {
 
     draw_widgets();
 
-    test.draw();
-    demon.draw();
+    for (auto& t : stress_texts)
+        t.draw();
+
     draw_math_symbls();
     for (auto& b : buttons) {
         b.draw();

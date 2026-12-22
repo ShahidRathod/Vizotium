@@ -188,6 +188,14 @@ int render_length_x(std::u32string str) {
     return len;
 }
 
+int render_length_x(std::vector <Character> & str_glyphs) {
+    int len = 0;
+    for (Character c : str_glyphs) {
+        len += (c.Advance) >> 6;
+    }
+    return len;
+}
+
 void initiate_texture_program(int tex_type) {
 
 

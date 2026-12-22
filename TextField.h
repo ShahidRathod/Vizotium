@@ -15,17 +15,17 @@ struct CharIter {
 
     CharIter() {}
 
-    CharIter(glm::vec2 pos, glm::vec2 edges, std::u32string& text) {
 
-
-        for (auto& i : text)
-            chrs_glyph.push_back(Characters[i]);
+    void init_texture_spec(glm::vec2 p, glm::vec2 e) {
+        
+        pos = p;
+        edges = e;
 
         tpos = pos + edges / 10.f;
         tedge = edges - edges / 10.f;
         scale = tedge.y / font_height;
 
-        float rendr_len = render_length_x(text);
+        float rendr_len = render_length_x(chrs_glyph);
         float len = rendr_len * scale;
 
         if (len > tedge.x) {
@@ -34,6 +34,14 @@ struct CharIter {
         }
 
         tpos = pos + edges / 2.f - glm::vec2(len, font_height * scale / 2) / 2.f;
+    }
+
+    CharIter(glm::vec2 pos, glm::vec2 edges, std::u32string& text) {
+        
+        for (auto& i : text)
+            chrs_glyph.push_back(Characters[i]);
+
+        init_texture_spec(pos, edges);
     }
 
     void iterate_char(CharMetric& metric, int i) {
@@ -121,12 +129,11 @@ struct TextField {
     CharIter iter;
 
 
-    void init_render_spec() {
-
-        iter = CharIter(field.pos, field.edges, text32);
-    }
-
     TextField() {}
+    
+    void init_render_spec() {
+        iter.init_texture_spec(field.pos, field.edges);
+    }
 
     static std::u32string to32(const std::string& str) {
         std::u32string out;
@@ -148,7 +155,7 @@ struct TextField {
         text_clr(t_clr),
         field(recb) {
 
-        init_render_spec();
+        iter = CharIter(field.pos, field.edges, text32);
     }
 
     TextField(
@@ -159,7 +166,8 @@ struct TextField {
         text_clr(t_clr),
         field(recb) {
 
-        init_render_spec();
+        iter = CharIter(field.pos, field.edges, text32);
+
     }
 
     void draw() {
@@ -167,14 +175,20 @@ struct TextField {
         iter.draw(text_clr);
     }
 
+
+    // in text change the iter changes it's stored glyphys 
+    // and does init_texture_spec 
+    // the changeText is not called on any object of 
+    // TexFiled's on which SpclSymbs are drawn 
+
     void changeText(std::string str) {
         text32 = to32(str);
-        init_render_spec();
+        iter = CharIter(field.pos, field.edges, text32); 
     }
 
     void changeText(std::u32string str) {
         text32 = std::move(str);
-        init_render_spec();
+        iter = CharIter(field.pos, field.edges, text32);
 
     }
 
