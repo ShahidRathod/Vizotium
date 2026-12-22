@@ -12,7 +12,6 @@ struct Character {
     glm::ivec2 Size;        // Size of glyph
     glm::ivec2 Bearing;     // Offset from baseline to left/top of glyph
     unsigned int Advance;   // Offset to advance to next glyph
-    bool is_math = false;
 };
 
 std::map<char32_t, Character> Characters;
@@ -110,7 +109,7 @@ void init_character_textures() {
                 texture,
                 glm::ivec2(width, rows),
                 glm::ivec2(face->glyph->bitmap_left, face->glyph->bitmap_top),
-                face->glyph->advance.x ,is_special };
+                face->glyph->advance.x };
 
             Characters.insert(std::pair<char32_t, Character>(c, character));
 

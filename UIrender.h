@@ -3,7 +3,7 @@
 #include "pch.h"
 
 
-constexpr int widgets_n = 100;
+constexpr int widgets_n = 200;
 
 
 struct UiQuadData {

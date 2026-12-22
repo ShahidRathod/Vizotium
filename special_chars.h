@@ -35,10 +35,10 @@ UiQuadData scale_quad(float scale,UiQuadData quad) {
     return res;
 }
 
-SpclChar make_line(glm::vec2 pos,float len,float txt_scale,glm::vec4 color) {
+SpclChar make_line(glm::vec2 pos,float len,float h ,glm::vec4 color) {
 
     Character line = Characters[UNI_HLINE[0]];
-    glm::vec2 scale = glm::vec2(len / line.Size.x, 5 * txt_scale / line.Size.y);
+    glm::vec2 scale = glm::vec2(len / line.Size.x, h * 0.1 / line.Size.y);
 
     return {
         line ,
@@ -106,19 +106,26 @@ void sqrt(TextField& text,int i =-1, int j=-1) {
 
     float gap = 2 * text.iter.scale * 0;
 
-    SpclChar line = make_line(line_pos, line_len, text.iter.scale,text.text_clr);
+    SpclChar line = make_line(line_pos, line_len, chr_span.edges.y,text.text_clr);
     line.scale.x *= (1 + scaled_offset / 2);
 
     math_symbols.push_back(line);
 
-
 }
 
 void script(TextField& text, int i, char32_t c,bool top) {
+
+
+    unsigned int base_advance = text.real_glyph(i).Advance;
+    unsigned int& advance = text.text_glyph(i).Advance;
+
     UiQuadData span = text.iter.text_span(i, i + 1);
     Character chr = Characters[c];
-    
-    glm::vec2 scale(0.35);
+
+    span.edges.x = text.iter.scale * (base_advance >> 6);
+
+    auto scale = glm::vec2(0.5) * text.iter.scale;
+   
     glm::vec2 pos = span.pos;
     float scaled_offset = 0.15;
     float x_gap = 0.1;
@@ -133,13 +140,15 @@ void script(TextField& text, int i, char32_t c,bool top) {
         text.text_clr
     };
 
-    int extra_Advance = (1 + 2*x_gap)*script.edge().x / text.iter.scale;
-    extra_Advance = extra_Advance << 6;
+    int extra_advance = (1 + 2*x_gap)*script.edge().x / text.iter.scale;
     // inverse of advance is done here   
-    // nxt_txt_cursr.x += (ch.Advance >> 6) * scale;
+   // nxt_txt_cursr.x += (ch.Advance >> 6) * scale
+    extra_advance = extra_advance << 6;
+    extra_advance += advance;
 
-
-    text.iter.chrs_glyph[i].Advance += extra_Advance;
+    if (advance < extra_advance) {
+        advance = extra_advance;
+    }
 
     math_symbols.push_back(script);
 
@@ -181,7 +190,7 @@ TextField divide(TextField numr,std::u32string denom_str,float gap) {
     if (span.edges.x > d_len) n_longer = 1;
     float line_len = n_longer ? span.edges.x : d_len;
 
-    SpclChar line = make_line(line_pos, line_len, numr.iter.scale, numr.text_clr);
+    SpclChar line = make_line(line_pos, line_len, span.edges.y, numr.text_clr);
 
     TextField& shift = (n_longer ? denom : numr);
     glm::vec2 shift_pos = shift.iter.pos;

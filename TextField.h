@@ -119,6 +119,7 @@ struct CharIter {
 
         return res;
     }
+
 };
 
 struct TextField {
@@ -145,6 +146,14 @@ struct TextField {
         std::string out;
         utf8::utf32to8(str.begin(), str.end(), std::back_inserter(out));
         return out;
+    }
+
+    Character& text_glyph(int i) {
+        return iter.chrs_glyph[i];
+    }
+
+    Character& real_glyph(int i) {
+        return Characters[text32[i]] ;
     }
 
     TextField(
