@@ -38,7 +38,7 @@ UiQuadData scale_quad(float scale,UiQuadData quad) {
 SpclChar make_line(glm::vec2 pos,float len,float txt_scale,glm::vec4 color) {
 
     Character line = Characters[UNI_HLINE[0]];
-    glm::vec2 scale = glm::vec2(len / line.Size.x, 6 * txt_scale / line.Size.y);
+    glm::vec2 scale = glm::vec2(len / line.Size.x, 5 * txt_scale / line.Size.y);
 
     return {
         line ,
@@ -48,6 +48,15 @@ SpclChar make_line(glm::vec2 pos,float len,float txt_scale,glm::vec4 color) {
     };
 
 }
+
+void stretch_line_x(SpclChar& line,float scale) {
+    auto stretch = glm::vec2{ line.edge().x, 0 }* scale ;
+
+    line.pos -= stretch / 2.f;
+    line.scale *= (1 + scale);
+
+}
+
 
 void hat(TextField& text,int i) {
 
@@ -105,12 +114,84 @@ void sqrt(TextField& text,int i =-1, int j=-1) {
 
 }
 
+void script(TextField& text, int i, char32_t c,bool top) {
+    UiQuadData span = text.iter.text_span(i, i + 1);
+    Character chr = Characters[c];
+    
+    glm::vec2 scale(0.35);
+    glm::vec2 pos = span.pos;
+    float scaled_offset = 0.15;
+    float x_gap = 0.1;
+    pos.x += span.edges.x * (1 + x_gap / 2);
+    pos.y += span.edges.y *
+        (top ? (1 - 2* scaled_offset) : -scaled_offset);
+
+    SpclChar script = {
+        chr,
+        pos,
+        scale,
+        text.text_clr
+    };
+
+    int extra_Advance = (1 + 2*x_gap)*script.edge().x / text.iter.scale;
+    extra_Advance = extra_Advance << 6;
+    // inverse of advance is done here   
+    // nxt_txt_cursr.x += (ch.Advance >> 6) * scale;
+
+
+    text.iter.chrs_glyph[i].Advance += extra_Advance;
+
+    math_symbols.push_back(script);
+
+}
+
+void subscript(TextField& text,int i , char32_t c) {
+    script(text,i,c,false);
+}
+
+void superscript(TextField& text, int i, char32_t c) {
+    script(text, i, c, true);
+}
+
+TextField divide(TextField text,std::u32string denom_str,float gap) {
+
+    float text_scale = text.iter.scale;
+    float d_len = render_length_x(denom_str) * text_scale;
+    float d_height = font_height * text_scale;
+
+    TextField demon = {
+        { { 0,0 },{ d_len,d_height },{} },
+        denom_str,
+        text.text_clr };
+
+
+    UiQuadData span = text.iter.text_span();
+
+    add_test_frame(span);
+    float gap_px = (gap + 0.5) * span.edges.y;
+    glm::vec2 line_pos = span.pos;
+    line_pos.y -= gap_px;
+    
+    glm::vec2 demon_pos = line_pos;
+    demon_pos.y -=  d_height;
+    demon.changePos(demon_pos);
+
+
+    float line_len = span.edges.x;
+    SpclChar line = make_line(line_pos, line_len, text.iter.scale, text.text_clr);
+
+    stretch_line_x(line, 0.1);
+
+    math_symbols.push_back(line);
+    return demon;
+}
 
 void draw_math_symbls() {
 
     initiate_texture_program(0);
 
     for (auto& ms : math_symbols) {
+
         uplaod_text_color(ms.color);
         draw_texture(
             ms.pos,

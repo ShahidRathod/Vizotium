@@ -102,10 +102,18 @@ void UI_setup() {
     input.draw();
     
 
-    test = TextField{ { { 500,200 },{ 70,30 } },"hello" };
-    hat(test, 0);
+    test = TextField{ { { 500,200 },{ 300,180 } },"hello vizotium" };
 
-    sqrt(test, 0,2);
+    hat(test, 0);
+    
+    subscript(test, 0, 't');
+    superscript(test, 3, 't');
+    
+    sqrt(test, 0, 4);
+    
+    //add_test_frame(test.iter.text_span(0, 6));
+    
+    demon = divide(test, U"world", 0);
 
     /*
     test = TextField { { { 500,200 },{ 100,700}  },"hello" };
