@@ -77,13 +77,21 @@ void hat(TextField& text,int i) {
 
 void sqrt(TextField& text,int i =-1, int j=-1) {
 
-    UiQuadData chr_span = text.iter.text_span(i, j);
-   
-    //add_test_frame(chr_span);
-   
     Character& sqrt_glphy = Characters[UNI_SQRT[0]];
-
     glm::vec2 scale = { 0.9,1.5 };
+
+    if (i != 0 && i!=-1) {
+
+        int extra_advance = int(text.iter.scale * (sqrt_glphy.Size.x + 5));
+        text.text_glyph(i - 1).Advance += (extra_advance << 6);
+
+    }
+
+    UiQuadData chr_span = text.iter.text_span(i, j);
+
+    //add_test_frame(chr_span);
+
+    
     scale *= chr_span.edges.y / glm::vec2(sqrt_glphy.Size);
     glm::vec2 pos = chr_span.pos;
 
