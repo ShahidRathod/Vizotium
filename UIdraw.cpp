@@ -11,7 +11,10 @@ ColorSlider clr_select;
 
 UiQuadData d;
 
-std::vector<TextField> stress_texts;
+std::vector<TextField> logo_texts;
+
+UIFrame logo_panel;
+UiQuad logo_halo;
 
 /*TextField testhat;
 TextField s_char;
@@ -101,97 +104,68 @@ void UI_setup() {
     input.draw();
     
 
-    // ===================== MATH STRESS SCENE =====================
-    // Everything below is observation-only: each row stresses one helper
-    // with different text lengths and field sizes.
+    // ===================== VIZOTIUM LOGO =====================
+    // Translucent label pinned to the top-right corner.
 
-    stress_texts.clear();
+    logo_texts.clear();
     math_symbols.clear();
 
-    auto add = [&](TextField f) {
-        stress_texts.push_back(f);
+    const glm::vec4 accent = glm::vec4(0.35f, 0.80f, 1.00f, 1.f);
+    const glm::vec4 word_clr = glm::vec4(0.95f, 0.97f, 1.00f, 1.f);
+
+    UiQuadData panel = {
+        { 1045, 620 }, { 205, 75 },
+        glm::vec4(0.04f, 0.07f, 0.14f, 0.55f)
     };
 
-    auto add_divide = [&](TextField f, std::u32string denom, float gap) {
-        stress_texts.push_back(f);
-        stress_texts.push_back(divide(f, denom, gap));
+    logo_halo = UiQuad{
+        UiQuadData{
+            panel.pos - glm::vec2(4.5f),
+            panel.edges + glm::vec2(9.f),
+            glm::vec4(0.25f, 0.65f, 1.f, 0.10f)
+        }
     };
 
-    // --- Row A: hats on single chars, mid, last, and long text ---
-    { TextField f{ { { 30, 620 }, { 80, 70 } }, "m" };
-      hat(f, 0); add(f); }
+    logo_panel = UIFrame{ panel, 1.f };
+    logo_panel.changeBorderColor(glm::vec4(0.35f, 0.80f, 1.00f, 0.85f));
 
-    { TextField f{ { { 140, 620 }, { 140, 70 } }, "ab" };
-      hat(f, 1); add(f); }
+    // Wordmark: accent hats over "o" and "u", plus stacked scripts after "m".
+    TextField word{ { { 1058, 647 }, { 179, 38 } }, "Vizotium", word_clr };
 
-    { TextField f{ { { 310, 620 }, { 220, 70 } }, "hello" };
-      hat(f, 0); hat(f, 4); add(f); }
+    word.text_clr = accent;
+    superscript(word, 7, U'2');
+    subscript(word, 7, U'n');
+    hat(word, 3);
+    hat(word, 6);
+    word.text_clr = word_clr;
 
-    { TextField f{ { { 560, 620 }, { 260, 70 } }, "vizotium" };
-      hat(f, 3); add(f); }
+    UiQuadData word_span = word.iter.text_span();
 
-    { TextField f{ { { 850, 620 }, { 300, 70 } }, "x y z" };
-      hat(f, 0); hat(f, 2); hat(f, 4); add(f); }
+    math_symbols.push_back(make_line(
+        { word_span.pos.x, word_span.pos.y - 4.f },
+        word_span.edges.x,
+        word_span.edges.y * 0.6f,
+        accent));
 
-    // --- Row B: sub/superscripts on first/middle/last, stacked, unicode ---
-    { TextField f{ { { 30, 485 }, { 90, 70 } }, "m" };
-      subscript(f, 0, 't'); superscript(f, 0, '2'); add(f); }
+    logo_texts.push_back(word);
 
-    { TextField f{ { { 150, 485 }, { 160, 70 } }, "xyz" };
-      subscript(f, 0, 'a'); superscript(f, 2, 'b'); add(f); }
+    // Ornament row: Sigma with scripts, pi-hat r squared, sqrt(a^2 + b^2).
+    TextField sigma{ { { 1058, 628 }, { 36, 22 } }, UNI_SUM, accent };
+    superscript(sigma, 0, U'n');
+    subscript(sigma, 0, U'i');
+    logo_texts.push_back(sigma);
 
-    { TextField f{ { { 340, 485 }, { 200, 70 } }, "hello" };
-      subscript(f, 2, 't'); superscript(f, 2, '3'); add(f); }
+    TextField pi_tag{ { { 1105, 628 }, { 32, 22 } }, UNI_PI "r", accent };
+    superscript(pi_tag, 1, U'2');
+    hat(pi_tag, 0);
+    logo_texts.push_back(pi_tag);
 
-    { TextField f{ { { 570, 485 }, { 240, 70 } }, UNI_PI "r" UNI_THETA };
-      superscript(f, 0, '2'); subscript(f, 2, 'x'); add(f); }
+    TextField tag{ { { 1145, 628 }, { 92, 22 } }, "a + b", accent };
+    superscript(tag, 0, U'2');
+    superscript(tag, 4, U'2');
+    sqrt(tag, 0, 5);
+    logo_texts.push_back(tag);
 
-    { TextField f{ { { 840, 485 }, { 220, 70 } }, "Ab12" };
-      superscript(f, 0, '2'); subscript(f, 1, 'n'); add(f); }
-
-    // --- Row C: sqrt over single char, partial ranges, full range ---
-    { TextField f{ { { 50, 350 }, { 90, 70 } }, "m" };
-      sqrt(f, 0); add(f); }
-
-    { TextField f{ { { 170, 350 }, { 220, 70 } }, "abcdef" };
-      sqrt(f, 0, 3); add(f); }
-
-    { TextField f{ { { 420, 350 }, { 220, 70 } }, "abcdef" };
-      sqrt(f, 3, 6); add(f); }
-
-    { TextField f{ { { 670, 350 }, { 240, 70 } }, "abcdef" };
-      sqrt(f, 1, 5); add(f); }
-
-    { TextField f{ { { 940, 350 }, { 300, 70 } }, "long text" };
-      sqrt(f); add(f); }
-
-    // --- Row D: divide with short/long denominators and different gaps ---
-    add_divide(TextField{ { { 50, 215 }, { 120, 70 } }, "1" }, U"2", 0.f);
-
-    add_divide(TextField{ { { 210, 215 }, { 180, 70 } }, "hello" }, U"world", 0.3f);
-
-    add_divide(TextField{ { { 430, 215 }, { 220, 70 } }, "x" }, U"longer", 0.1f);
-
-    add_divide(TextField{ { { 700, 215 }, { 240, 70 } }, "numerator" }, U"d", 0.8f);
-
-    add_divide(TextField{ { { 980, 215 }, { 220, 70 } }, UNI_SUM "i" }, U"n", 0.5f);
-
-    // --- Row E: combinations and edge cases ---
-    { TextField f{ { { 40, 60 }, { 200, 55 } }, "x" };
-      superscript(f, 0, '2'); sqrt(f, 0, 1); add(f); }
-
-    { TextField f{ { { 290, 60 }, { 240, 55 } }, "abc" };
-      hat(f, 1); subscript(f, 1, 't'); sqrt(f, 0, 3); add(f); }
-
-    { TextField f{ { { 580, 60 }, { 70, 40 } }, "ab" };
-      sqrt(f, 0, 2); add(f); }
-
-    { TextField f{ { { 720, 60 }, { 300, 55 } }, "wide field text" };
-      hat(f, 0); superscript(f, 5, '2'); add(f); }
-
-    { TextField f{ { { 1060, 60 }, { 180, 55 } }, "q" };
-      hat(f, 0); subscript(f, 0, 't'); superscript(f, 0, '2');
-      sqrt(f, 0, 1); add(f); }
 }
 
 
@@ -204,7 +178,7 @@ void render_ui() {
 
     draw_widgets();
 
-    for (auto& t : stress_texts)
+    for (auto& t : logo_texts)
         t.draw();
 
     draw_math_symbls();

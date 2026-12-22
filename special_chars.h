@@ -89,7 +89,6 @@ void sqrt(TextField& text,int i =-1, int j=-1) {
 
     UiQuadData chr_span = text.iter.text_span(i, j);
 
-    //add_test_frame(chr_span);
 
     
     scale *= chr_span.edges.y / glm::vec2(sqrt_glphy.Size);
