@@ -48,7 +48,7 @@ struct Ratio {
         for (int i = 0; i < new_size; i++)
             new_vals[i] = values[i % values.size()];
 
-        dbg_iter(new_vals, new_size);
+        //dbg_iter(new_vals, new_size);
 
         return Ratio{ new_vals };
     }

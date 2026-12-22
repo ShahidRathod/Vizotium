@@ -56,7 +56,7 @@ struct Label : UIFrame, TextField {
         UIFrame(recb),
         TextField(recb, str, t_clr) {
 
-        dbg(font_height);
+        //dbg(font_height);
     }
 
     void draw() {
@@ -91,6 +91,7 @@ struct Interactable {
     virtual void out_click() {}
 
     void update_interaction() {
+
         is_cursr_in = contains_cursor();
 
         //dbg(is_cursr_in);
@@ -181,7 +182,7 @@ struct ImgButton : Button {
             &channels,
             0);
 
-        dbg(channels);
+        //dbg(channels);
 
         if (!a_data)
             std::cout << RED << "Failed to load image\n" << RESET;
@@ -267,7 +268,7 @@ struct TextInput : Button {
         if (taking_input) return;
         Button::on_hover_enter();
         enter_input();
-        dbg(taking_input);
+        //dbg(taking_input);
     }
 
     void out_click() {        
@@ -445,7 +446,7 @@ struct Track : Interactable {
         bool in_thumb = thumb.contains_cursor();
         bool in_track = track.contains_cursor();
 
-        dbg(in_thumb, in_track);
+        //dbg(in_thumb, in_track);
 
         sliding = (in_thumb || in_track) ||
             (was_cursr_in && uistate.mouse_on);
@@ -569,9 +570,9 @@ struct Slider : Interactable {
             max_l.has_changed ||
             val_l.has_changed) {
             
-            dbg(min_l.has_changed,
-                max_l.has_changed,
-                val_l.has_changed);
+            //dbg(min_l.has_changed,
+                //max_l.has_changed,
+                //val_l.has_changed);
 
             update_thumb_pos();
         }
@@ -584,7 +585,7 @@ struct Slider : Interactable {
                 bar.x_min(), bar.x_max(), bar.thumb.Pos().x);
             val_l.change_value(val);
 
-            dbg(val);
+            //dbg(val);
         }
     }
 
@@ -596,8 +597,8 @@ struct Slider : Interactable {
         min_l.draw();
         max_l.draw();
 
-        glm::vec4 clr = min_l.Color();
-        dbg_iter(clr, 4);
+        //glm::vec4 clr = min_l.Color();
+        //dbg_iter(clr, 4);
 
     }
 
@@ -687,7 +688,7 @@ struct ColorSlider : Track {
 };
 
 struct OptimizerPanel : Interactable {
-    UiQuadData panel_span;
+    UiQuadData panel_span ;
     UIFrame frame;
     TextInput name;
     std::vector<Button> varibles;
@@ -707,6 +708,7 @@ struct OptimizerPanel : Interactable {
     OptimizerType type;
 
     void expand() {
+
         expanded = true;
         frame.enable();
         for (int i = 0; i < nobuttons; i++) {
@@ -715,6 +717,7 @@ struct OptimizerPanel : Interactable {
     }
 
     void collapse() {
+
         expanded = false;
         frame.disable();
         for (int i = 0; i < nobuttons; i++) {
@@ -724,29 +727,35 @@ struct OptimizerPanel : Interactable {
     }
     
     static constexpr glm::vec2 span() {
+
         return  glm::vec2 ((8.5 * height) / 1.5, (3 * height) / 1.5);
     }
 
-
-    void update_layout(glm::vec2 pos) {
-
-        glm::vec2 span_edge = span();
-        panel_span = { pos,span_edge,button_clr };
-
-        UIFrame frame;
-        Layout base_layout{
+    static Layout BaseLayout(glm::vec2 pos) {
+        return  Layout{
             Ratio{ 1 },
             Ratio{ 2 ,1 },
-            panel_span
+            { pos,span(),button_clr}
         };
 
-        base_layout.interate_n_apply(frame);
-        Layout panel_layout{
+    }
+
+    static Layout PanelLayout(Layout& base) {
+        return Layout {
             Ratio{ 4,1,1,1,1,1 },
             Ratio{ 1 },
-            base_layout.iterate()
+            base.iterate()
         };
+    }
 
+    void update_layout(glm::vec2 pos) {
+        
+
+        Layout base_layout = BaseLayout(pos);
+        panel_span = base_layout.parent_quad;
+
+        base_layout.interate_n_apply(frame);
+        Layout panel_layout = PanelLayout(base_layout);
         panel_layout.interate_n_apply(name);
 
         for (auto& btn : buttons)
@@ -757,24 +766,35 @@ struct OptimizerPanel : Interactable {
     }
 
     OptimizerPanel(glm::vec3 pos, OptimizerType t) {
-
+        
         type = t;
+        Layout base_layout = BaseLayout(pos);
+        panel_span = base_layout.parent_quad;
 
-        glm::vec2 span_edge = span();
-        name = TextInput(give_optimizer_string(type));
+        frame = UIFrame{ base_layout.iterate() };
+        Layout panel_layout = PanelLayout(base_layout);
 
-        auto make_button = [&](int i ,std::string name) {
-            return  buttons[i].load_texture(R"(button textures\)" + name + ".png");
+
+        name = TextInput(
+            panel_layout.iterate(),
+            give_optimizer_string(type));
+
+
+        auto make_button = [&](std::string name) {
+            return  ImgButton{ panel_layout.iterate(),
+                R"(button textures\)" + name + ".png" };
+
             };
 
-        make_button(color_btn, "color icon");
-        make_button(pause, "pause");
-        make_button(reset, "reset");
-        make_button(exit_btn, "exit");
+        buttons[color_btn] = make_button("color icon");
+        buttons[play] = make_button("play");
+        buttons[pause] = make_button("pause");
+        buttons[reset] = make_button("reset");
+        buttons[exit_btn] = make_button("exit");
 
+        collapse();
 
         update_layout(pos);
-        collapse();
 
     }
 
@@ -787,6 +807,7 @@ struct OptimizerPanel : Interactable {
     }
 
     bool contains_cursor() {
+
         if (expanded) return panel_span.contains_cursor();
         else return name.contains_cursor() || buttons[color_btn].contains_cursor();
 
@@ -800,7 +821,16 @@ struct OptimizerPanel : Interactable {
         for (auto& b : varibles) b.update_interaction();
         for (auto& b : buttons) b.update_interaction();
         
-
+        /*bool frame_contains = frame.contains_cursor();
+        dbg(frame_contains);
+        int i = 0;
+        for (auto& btn : buttons)
+        {
+            bool contains = btn.contains_cursor();
+            dbg(i, contains);
+            i++;
+        }
+        */
     }
 
     void draw() {
@@ -816,28 +846,48 @@ struct OptimizerPanel : Interactable {
 
 struct DropDown : Interactable {
     std::vector <OptimizerPanel> panels;
+    Button add;
     glm::vec2 pos;
-   
+
+
+    UiQuadData full_span() {
+
+        glm::vec2 span = OptimizerPanel::span();
+        span.y *= (panels.size() + 1);
+        glm::vec2 pos_start = pos;
+        pos_start.y -= span.y;
+        return { pos_start,span,{} };
+
+    }
+
+
+    Layout layout_add_btn() {
+        
+        Layout base_layout = OptimizerPanel::BaseLayout(full_span().pos);
+        base_layout.iterate_n(panels.size());
+        return OptimizerPanel::PanelLayout(base_layout);
+
+
+    }
+
     DropDown(glm::vec2 p) {
 
         pos = p;
+        add = Button{ layout_add_btn().iterate(),"+" };
+        
+
     }
 
+ 
     bool contains_cursor() {
-        for (auto& p : panels) {
-            if (p.contains_cursor()) return true;
-        }
-        return false;
+        return full_span().contains_cursor();
     }
 
-    void update_layout(int i) {
-
-    }
-
-    void on_hover_enter() {
+    void update_layout() {
+        if (!full_span().contains_cursor()) return;
         int i = 0;
         int sz = panels.size();
-        for (;i < sz ;i++) {
+        for (;i < sz;i++) {
             if (panels[i].contains_cursor()) break;
         }
 
@@ -846,19 +896,26 @@ struct DropDown : Interactable {
             Ratio{ 3 } +
             Ratio{ 1 } * (sz - i);
 
-        glm::vec2 span = OptimizerPanel::span();
-        span.y *= -sz;
 
-        UiQuadData full_span = { pos,span,{} };
 
-        Layout layout(Ratio{ 1 }, vertical_ratio, full_span);
+        Layout layout(Ratio{ 1 }, vertical_ratio, full_span());
 
-        for (auto& p : panels)
-        {
+        for (auto& p : panels) {
             p.update_layout(layout.iterate().pos);
         }
 
+        layout_add_btn().interate_n_apply(add);
     }
- 
+
+    void on_hover_enter() {
+        update_layout();
+    }
+
+    void update_interaction() {
+        if (clicked(add)) {
+            panels.emplace_back(glm::vec3{ pos.x, full_span().pos.y, 0 }, OptimizerType::Plain);
+        }
+        Interactable::update_interaction();
+    }
 };
 

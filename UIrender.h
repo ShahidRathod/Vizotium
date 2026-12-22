@@ -3,7 +3,7 @@
 #include "pch.h"
 
 
-constexpr int widgets_n = 200;
+constexpr int widgets_n = 500;
 
 
 struct UiQuadData {
@@ -37,13 +37,6 @@ struct UiQuad {
     bool is_active  = true;
 
     UiQuad() {
-        if (widget_size >= widgets_n) {
-            throw std::length_error("INCREASE : widgets_n");
-        }
-
-        indx = widget_size;
-        widget_size++;
-
     }
 
     void disable() {
@@ -68,7 +61,13 @@ struct UiQuad {
     
     UiQuad(UiQuadData recb) {
 
-        widget_vbo.data[widget_size] = recb;
+        if (widget_size >= widgets_n) {
+            throw std::length_error("INCREASE : widgets_n");
+        }
+
+        widget_size++;
+        indx = widget_size;
+        widget_vbo.data[indx] = recb;
         dbg(indx);
         //dbg_iter(Color(), 4);
 
@@ -174,6 +173,11 @@ struct UiBorder {
     }
 };
 
+
+template <typename T>
+bool clicked(T& elem) {
+    return elem.contains_cursor() && uistate.click;
+}
 
 // Draws a colored box and its four border sides. Text lives in a separate
 // TextField, so a frame can exist without any text.

@@ -6,6 +6,8 @@ std::vector<Button> buttons;
 std::vector<Slider> sliders;
 std::vector<OptimizerPanel> optimizer_panels;
 
+std::unique_ptr<DropDown> dropdown;
+
 TextInput input;
 ColorSlider clr_select;
 
@@ -59,6 +61,8 @@ void UI_setup() {
         OptimizerType::Plain
     );
 
+    dropdown = std::make_unique<DropDown>(glm::vec2{ 500, 650 });
+
       /*UiBorder({10.f, 600.f},
           { 50.f, 50.f },
           1);*/
@@ -72,7 +76,7 @@ void UI_setup() {
 
     Ratio r = Ratio{ 2, 1 } * 2;
 
-    dbg_iter(r.values, r.values.size());
+    //dbg_iter(r.values, r.values.size());
 
     Layout k1(Ratio{ 1, 1, 2, 2 }, r, d);
 
@@ -130,6 +134,12 @@ void render_ui() {
         p.draw();
     }
 
+    if (dropdown) {
+        dropdown->add.draw();
+        for (auto& p : dropdown->panels)
+            p.draw();
+    }
+
     input.draw();
 
 }
@@ -147,7 +157,7 @@ void update_ui() {
 
     for (auto& s : sliders) {
 
-        dbg_iter(s.back.Color(), 4);
+        //dbg_iter(s.back.Color(), 4);
         s.update_interaction();
     }
 
@@ -183,4 +193,10 @@ void update_ui() {
     input.update_interaction();
 
     clr_select.update_interaction();
+
+    if (dropdown) {
+        dropdown->update_interaction();
+        for (auto& p : dropdown->panels)
+            p.update_interaction();
+    }
 }
