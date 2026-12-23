@@ -101,9 +101,9 @@ void UI_setup() {
     UiBorder(res.pos, res.edges, 2);
     */
 
-    clr_select = ColorSlider{ UiQuadData{ { 400,400 },{ 250,30 },glm::vec4(0) } };
+    /*clr_select = ColorSlider{UiQuadData{{400,400},{250,30},glm::vec4(0)}};*/
 
-    input = TextInput(UiQuadData{ { 0, 0 },{ 300, 50 }, button_clr }, "text");
+    /*input = TextInput(UiQuadData{{0, 0},{300, 50}, button_clr}, "text");*/
 
     input.changeText(UNI_SQRT "g" UNI_HAT UNI_HLINE UNI_HLINE UNI_SUB_T UNI_SUM);
     input.draw();
@@ -115,7 +115,7 @@ void UI_setup() {
 void render_ui() {
    
 
-    clr_select.draw();
+   /** clr_select.draw();*/
 
 
     draw_widgets();
@@ -128,9 +128,9 @@ void render_ui() {
         b.draw();
     }
 
-    for (auto& s : sliders) {
+   /* for (auto& s : sliders) {
         s.draw();
-    }
+    }*/
 
     for (auto& p : optimizer_panels) {
         p.draw();
@@ -142,7 +142,7 @@ void render_ui() {
             p.draw();
     }
 
-    input.draw();
+    //input.draw();
 
 }
 

@@ -27,9 +27,7 @@ struct UiQuadData {
 
 };
 
-
 extern PersistantVBO<widgets_n, UiQuadData> widget_vbo;
-
 extern int widget_size;
 
 extern GLuint widget_vao;
@@ -47,8 +45,10 @@ struct UiQuad {
     int indx = -1;
     UiQuadData data_cpy;
     bool is_active  = true;
+    inline static std::vector <int> free_widgets;
 
     UiQuad() {
+
     }
 
     void disable() {
@@ -70,17 +70,35 @@ struct UiQuad {
             Data() = data_cpy;
         }
     }
-    
-    UiQuad(UiQuadData recb) {
+
+    void alloc_widget(UiQuadData recb) {
+
+      /*  if (widget_size >= widgets_n) {
+            if (free_widgets.size() == 0) {
+                throw std::length_error("INCREASE : widgets_n");
+            }
+
+
+            indx = *free_widgets.end();
+            free_widgets.pop_back();
+            return;
+
+        }*/
 
         if (widget_size >= widgets_n) {
-            throw std::length_error("INCREASE : widgets_n");
-        }
+            //if (free_widgets.size() == 0) {
+                throw std::length_error("INCREASE : widgets_n");
+            }
 
         widget_size++;
         indx = widget_size;
         widget_vbo.data[indx] = recb;
         dbg(indx);
+    }
+
+    UiQuad(UiQuadData recb) {
+
+        alloc_widget(recb);
         //dbg_iter(Color(), 4);
 
     }
@@ -105,6 +123,12 @@ struct UiQuad {
     }
 
     virtual void draw() {};
+
+    ~UiQuad() {
+       /* enable();
+        Data() = {};
+        */
+    }
 
 };
 

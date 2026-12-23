@@ -705,6 +705,10 @@ struct OptimizerPanel : Interactable {
     static constexpr float collaped_h = height;
     static constexpr float width = nobuttons * height;
 
+    int btn_pressedno = 0;
+    int btn_pressed = false;
+
+
     std::array <ImgButton, nobuttons> buttons;
     bool expanded = false;
     OptimizerType type;
@@ -794,7 +798,18 @@ struct OptimizerPanel : Interactable {
         name.update_interaction();
 
         for (auto& b : varibles) b.update_interaction();
-        for (auto& b : buttons) b.update_interaction();
+
+        bool press = false;
+        for (int i = 0; i < nobuttons; i++)
+        {
+            buttons[i].update_interaction();
+            if (clicked(buttons[i])) {
+
+                press = true;
+                btn_pressed = i;
+            }
+        }
+
 
 
     }
@@ -929,11 +944,6 @@ struct DropDown : Interactable {
         }
 
 
-        for (auto& p : panels)
-        {
-            p.update_interaction();
-        }
-       
     }
 
     
