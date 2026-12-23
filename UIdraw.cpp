@@ -8,6 +8,7 @@ std::vector<OptimizerPanel> optimizer_panels;
 
 std::unique_ptr<DropDown> dropdown;
 
+
 TextInput input;
 ColorSlider clr_select;
 
@@ -50,19 +51,20 @@ void UI_setup() {
         }, "Mouse Here");
       */
 
-    sliders.emplace_back(
+   /* sliders.emplace_back(
         "x",
         glm::vec2{ 600, 300 },
         300
     );
-
+    */
     optimizer_panels.emplace_back(
-        glm::vec3{ 200, 100, 0 },
+        glm::vec2{ 200, 100 },
         OptimizerType::Plain
     );
 
-    dropdown = std::make_unique<DropDown>(glm::vec2{ 500, 650 });
+    dropdown = std::make_unique<DropDown>(glm::vec2{ 20.f, winheight - 60.f });
 
+  
       /*UiBorder({10.f, 600.f},
           { 50.f, 50.f },
           1);*/
@@ -135,7 +137,7 @@ void render_ui() {
     }
 
     if (dropdown) {
-        dropdown->add.draw();
+        dropdown->add_btn.draw();
         for (auto& p : dropdown->panels)
             p.draw();
     }
@@ -196,7 +198,6 @@ void update_ui() {
 
     if (dropdown) {
         dropdown->update_interaction();
-        for (auto& p : dropdown->panels)
-            p.update_interaction();
     }
+
 }

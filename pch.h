@@ -48,6 +48,10 @@
 #include <utility>
 #include <vector>
 
+
+
+#include <glm/gtx/color_space.hpp>
+
 // ---------------------------------------------------------------------------
 // Project headers.
 // Only put stable, widely used headers here. Frequently edited project

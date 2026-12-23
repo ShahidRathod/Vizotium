@@ -14,6 +14,17 @@ struct UiQuadData {
     bool contains_cursor() {
         return bound(pos, uistate.mouse_pos, pos + edges);
     }
+
+
+    void changePos(glm::vec2 v) { pos = v; }
+    void changeEdges(glm::vec2 v) { edges = v; }
+    void changeColor(glm::vec4 v) { color = v; }
+
+    glm::vec2& Pos() { return pos; }
+    glm::vec2& Edges() { return edges; }
+    glm::vec4& Color() { return color; }
+
+
 };
 
 
@@ -28,6 +39,7 @@ extern GLuint WprojectionLoc;
 
 void setup_widgets();
 void draw_widgets();
+
 
 
 struct UiQuad {
@@ -112,6 +124,7 @@ struct UiBorder {
     UiBorder() {}
 
 
+
     void changeBorderColor(glm::vec4 color) {
         for (int i = 0; i < 4; i++) {
             sides[i].changeColor(color);
@@ -174,9 +187,25 @@ struct UiBorder {
 };
 
 
+
 template <typename T>
 bool clicked(T& elem) {
     return elem.contains_cursor() && uistate.click;
+}
+
+template< typename T>
+void translate(T& elem,glm::vec2 t) {
+    elem.changePos(elem.Pos() + t);
+}
+
+template< typename T>
+void translate_x(T& elem, float x) {
+    translate(elem, glm::vec2{ x,0 });
+}
+
+template< typename T>
+void translate_y(T& elem, float y) {
+    translate(elem, glm::vec2{ 0,y });
 }
 
 // Draws a colored box and its four border sides. Text lives in a separate

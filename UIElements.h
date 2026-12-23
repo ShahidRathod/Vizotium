@@ -5,10 +5,10 @@
 #include "UIrender.h"
 #include "Layout.h"
 #include "textrender.h"
+#include "pch.h"
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
-#include <glm/gtx/color_space.hpp>
 #include "TextField.h"
 #include "special_chars.h"
 
@@ -688,97 +688,68 @@ struct ColorSlider : Track {
 };
 
 struct OptimizerPanel : Interactable {
-    UiQuadData panel_span ;
+    UiQuadData panel_span;
     UIFrame frame;
     TextInput name;
     std::vector<Button> varibles;
     std::vector <TextField> texts;
 
     static constexpr int nobuttons = 5;
-    
+
     static constexpr int color_btn = 0;
     static constexpr int play = 1;
-    static constexpr int pause= 2;
-    static constexpr int reset= 3;
+    static constexpr int pause = 2;
+    static constexpr int reset = 3;
     static constexpr int exit_btn = 4;
-    inline static constexpr float height = 60;
+    static constexpr float height = 40.f;
+    static constexpr float collaped_h = height;
+    static constexpr float width = nobuttons * height;
 
     std::array <ImgButton, nobuttons> buttons;
     bool expanded = false;
     OptimizerType type;
+    
 
     void expand() {
-
         expanded = true;
         frame.enable();
-        for (int i = 0; i < nobuttons; i++) {
-            buttons[i].enable();
-        }
+        name.enable();
     }
 
     void collapse() {
-
         expanded = false;
         frame.disable();
-        for (int i = 0; i < nobuttons; i++) {
-            if (i!=color_btn)
-                buttons[i].disable();
-        }
-    }
-    
-    static constexpr glm::vec2 span() {
-
-        return  glm::vec2 ((8.5 * height) / 1.5, (3 * height) / 1.5);
+        name.disable();
     }
 
-    static Layout BaseLayout(glm::vec2 pos) {
-        return  Layout{
+
+    OptimizerPanel(glm::vec2 pos, OptimizerType t) {
+        type = t;
+
+        glm::vec2 span_edge((nobuttons * height), (4 * height));
+
+        panel_span = { pos,span_edge,button_clr };
+        UiQuadData frame_quad({}, {}, button_clr);
+
+        Layout base_layout{
             Ratio{ 1 },
-            Ratio{ 2 ,1 },
-            { pos,span(),button_clr}
+            Ratio{ 2 ,1,1 },
+            panel_span
         };
 
-    }
-
-    static Layout PanelLayout(Layout& base) {
-        return Layout {
-            Ratio{ 4,1,1,1,1,1 },
-            Ratio{ 1 },
-            base.iterate()
-        };
-    }
-
-    void update_layout(glm::vec2 pos) {
-        
-
-        Layout base_layout = BaseLayout(pos);
-        panel_span = base_layout.parent_quad;
+        frame = UIFrame{ frame_quad };
 
         base_layout.interate_n_apply(frame);
-        Layout panel_layout = PanelLayout(base_layout);
-        panel_layout.interate_n_apply(name);
-
-        for (auto& btn : buttons)
-        {
-            panel_layout.interate_n_apply(btn);
-        }
-
-    }
-
-    OptimizerPanel(glm::vec3 pos, OptimizerType t) {
-        
-        type = t;
-        Layout base_layout = BaseLayout(pos);
-        panel_span = base_layout.parent_quad;
-
-        frame = UIFrame{ base_layout.iterate() };
-        Layout panel_layout = PanelLayout(base_layout);
-
 
         name = TextInput(
-            panel_layout.iterate(),
+            base_layout.iterate(),
             give_optimizer_string(type));
 
+        Layout panel_layout{
+           Ratio{ 1 } * nobuttons,
+           Ratio{ 1 },
+           base_layout.iterate()
+        };
 
         auto make_button = [&](std::string name) {
             return  ImgButton{ panel_layout.iterate(),
@@ -794,8 +765,6 @@ struct OptimizerPanel : Interactable {
 
         collapse();
 
-        update_layout(pos);
-
     }
 
     void on_hover_enter() {
@@ -807,10 +776,16 @@ struct OptimizerPanel : Interactable {
     }
 
     bool contains_cursor() {
-
         if (expanded) return panel_span.contains_cursor();
-        else return name.contains_cursor() || buttons[color_btn].contains_cursor();
 
+
+        else {
+            for (auto& b : buttons)
+            {
+                if (b.contains_cursor()) return true;
+            }
+        }
+        return false;
     }
 
 
@@ -820,17 +795,8 @@ struct OptimizerPanel : Interactable {
 
         for (auto& b : varibles) b.update_interaction();
         for (auto& b : buttons) b.update_interaction();
-        
-        /*bool frame_contains = frame.contains_cursor();
-        dbg(frame_contains);
-        int i = 0;
-        for (auto& btn : buttons)
-        {
-            bool contains = btn.contains_cursor();
-            dbg(i, contains);
-            i++;
-        }
-        */
+
+
     }
 
     void draw() {
@@ -839,83 +805,137 @@ struct OptimizerPanel : Interactable {
         for (auto& b : varibles) b.draw();
         for (auto& t : texts) t.draw();
         for (auto& b : buttons) b.draw();
-        
+
     }
+
+
+    void translate_panel(glm::vec2 t) {
+        
+        translate(panel_span, t);
+        translate(frame, t);
+        translate(name, t);
+        for (auto& v : varibles)
+        {
+            translate(v, t);
+        }
+
+        for (auto& b : buttons)
+        {
+            translate(b, t);
+        }
+    }
+
+    void translate_x(float x) {
+        translate_panel({x,0});
+    }
+
+
+    void translate_y(float y) {
+        translate_panel({ 0,y });
+    }
+
 };
+
+
 
 
 struct DropDown : Interactable {
     std::vector <OptimizerPanel> panels;
-    Button add;
+    Button add_btn;
     glm::vec2 pos;
 
+    int active_panel = -1; 
 
-    UiQuadData full_span() {
+    static constexpr float shift_dis = OptimizerPanel::collaped_h * 3;
+    DropDown(glm::vec2 pos) {
+        this->pos = pos;
 
-        glm::vec2 span = OptimizerPanel::span();
-        span.y *= (panels.size() + 1);
-        glm::vec2 pos_start = pos;
-        pos_start.y -= span.y;
-        return { pos_start,span,{} };
-
-    }
-
-
-    Layout layout_add_btn() {
-        
-        Layout base_layout = OptimizerPanel::BaseLayout(full_span().pos);
-        base_layout.iterate_n(panels.size());
-        return OptimizerPanel::PanelLayout(base_layout);
-
-
-    }
-
-    DropDown(glm::vec2 p) {
-
-        pos = p;
-        add = Button{ layout_add_btn().iterate(),"+" };
+        float c_h = OptimizerPanel::collaped_h;
+        glm::vec2 edges = { OptimizerPanel::width ,c_h };
+        add_btn = Button{ UiQuadData{ pos,edges,button_clr },"+" };
         
 
     }
 
- 
-    bool contains_cursor() {
-        return full_span().contains_cursor();
-    }
+    bool contains_cursor() override {
 
-    void update_layout() {
-        if (!full_span().contains_cursor()) return;
-        int i = 0;
-        int sz = panels.size();
-        for (;i < sz;i++) {
-            if (panels[i].contains_cursor()) break;
+        for (int i = 0; i<panels.size() ; i++) {
+            if (panels[i].contains_cursor()) {
+                active_panel = i;
+                return true;
+            }
         }
 
-        Ratio vertical_ratio =
-            Ratio{ 1 } * i +
-            Ratio{ 3 } +
-            Ratio{ 1 } * (sz - i);
-
-
-
-        Layout layout(Ratio{ 1 }, vertical_ratio, full_span());
-
-        for (auto& p : panels) {
-            p.update_layout(layout.iterate().pos);
-        }
-
-        layout_add_btn().interate_n_apply(add);
+        return false;
     }
 
-    void on_hover_enter() {
-        update_layout();
+    void shift_panel(int i,int factr) {
+        float h = factr * shift_dis;
+        panels[i].translate_y(h);
+    }
+
+    void shift_panels(int st , int end, int factr) {
+        for (int i = st;i < end;i++) shift_panel(i, factr);
+    }
+
+    void on_hover_enter() override {
+        shift_panels(active_panel + 1, panels.size(), -1);
+        translate_y(add_btn,-shift_dis);
+    }
+
+    void exit() override {
+        shift_panels(active_panel + 1, panels.size(), 1);
+        active_panel = -1;
+        translate_y(add_btn, shift_dis);
+
+
     }
 
     void update_interaction() {
-        if (clicked(add)) {
-            panels.emplace_back(glm::vec3{ pos.x, full_span().pos.y, 0 }, OptimizerType::Plain);
+      
+
+
+        if (clicked(add_btn)) {
+            glm::vec2 panel_pos = add_btn.pos;
+            float offset =  add_btn.Edges().y;
+            panel_pos.y -= 3 * offset;
+            panels.emplace_back(panel_pos, OptimizerType::Plain);
+            float gap = offset / 2;
+            translate_y(add_btn, -(offset + gap));
         }
+
+        
+        if (!panels.size()) return;
+        
+        int active_panel_before = active_panel;
         Interactable::update_interaction();
+
+
+       
+        dbg(active_panel_before, active_panel,is_cursr_in,was_cursr_in);
+
+        if (active_panel != -1 && active_panel_before != -1
+            && std::abs(active_panel - active_panel_before) == 1) {
+
+            if (active_panel_before > active_panel) {
+                shift_panel(active_panel_before, -1);
+            }
+
+            if (active_panel_before < active_panel) {
+                
+                shift_panel(active_panel, 1);
+            }
+
+        }
+
+
+        for (auto& p : panels)
+        {
+            p.update_interaction();
+        }
+       
     }
+
+    
 };
 

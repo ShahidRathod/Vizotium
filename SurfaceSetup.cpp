@@ -41,14 +41,14 @@ bool win_resized = true;
 bool map_offsets_ready = false;
 
 void update_map_offsets() {
-    float left_margin = 2.0f * map_margin_px / winwidth;
+    float right_margin = 2.0f * map_margin_px / winwidth;
     float bottom_margin = 2.0f * map_margin_px / winheight;
     float gap = 2.0f * map_gap_px / winheight;
 
     float map_w = mapscale.x;
     float map_h = mapscale.y;
 
-    float x = -1.0f + left_margin + map_w * 0.5f;
+    float x = 1.0f - right_margin - map_w * 0.5f;
     float bottom_y = -1.0f + bottom_margin + map_h * 0.5f;
     float top_y = bottom_y + map_h + gap;
 

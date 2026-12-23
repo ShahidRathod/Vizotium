@@ -33,12 +33,8 @@ struct Ratio {
     Ratio(Ratio&&) noexcept = default;
 
     Ratio operator+ (const Ratio& r) {
-        std::vector<float> new_vals(values.size());
-
-        for (size_t i = 0; i < values.size(); i++)
-            new_vals[i] = values[i] + r.values[i];
-
-        return Ratio{ new_vals };
+        for (auto& i : r.values) values.push_back(i);
+        return Ratio{ std::move(values) };
     }
 
     Ratio operator* (int m) {
