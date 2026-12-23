@@ -13,36 +13,73 @@
 #include "special_chars.h"
 
 
-struct UIFrame : ComposeElement<UiQuad, UiBorder> {
+struct UIFrame : UiQuad, UiBorder {
 
-    using Base = ComposeElement<UiQuad, UiBorder>;
-
-    UIFrame() = default;
+    UIFrame() {}
 
     UIFrame(UiQuadData recb, float border = 1) :
-        Base(UiQuad(recb), UiBorder(recb.pos, recb.edges, border)) {
+        UiBorder(recb.pos, recb.edges, border),
+        UiQuad(recb) {
+    }
+
+    void changePos(glm::vec2 pos) {
+        UiQuad::changePos(pos);
+        UiBorder::changePos(pos);
+    }
+
+    void changeEdges(glm::vec2 edges) {
+        UiQuad::changeEdges(edges);
+        UiBorder::changeEdges(edges);
+    }
+
+    void disable() {
+        UiQuad::disable();
+        UiBorder::disable();
+    }
+
+    void enable() {
+        UiQuad::enable();
+        UiBorder::enable();
+    }
+
+    void Erase() {
+        UiQuad::Erase();
+        UiBorder::Erase();
     }
 };
 
 
-struct Label : ComposeElement<UIFrame, TextField> {
+struct Label : UIFrame, TextField {
 
-    using Base = ComposeElement<UIFrame, TextField>;
-
-    Label() = default;
+    Label() {}
 
     Label(
         UiQuadData recb,
         std::string str,
         glm::vec4 t_clr = glm::vec4(1)
     ) :
-        Base(UIFrame(recb), TextField(recb, str, t_clr)) {
+        UIFrame(recb),
+        TextField(recb, str, t_clr) {
 
         //dbg(font_height);
     }
 
-    void draw() override {
+    void draw() {
         if (is_active) TextField::draw();
+    }
+
+    void changePos(glm::vec2 pos) {
+        UIFrame::changePos(pos);
+        TextField::changePos(pos);
+    }
+
+    void changeEdges(glm::vec2 edge) {
+        UIFrame::changeEdges(edge);
+        TextField::changeEdges(edge);
+    }
+
+    void Erase() {
+        UIFrame::Erase();
     }
 
 };

@@ -40,56 +40,7 @@ void draw_widgets();
 
 
 
-struct Composable {
-    virtual ~Composable() = default;
-
-    virtual void changePos(glm::vec2) {}
-    virtual void changeEdges(glm::vec2) {}
-    virtual void changeColor(glm::vec4) {}
-    virtual void disable() {}
-    virtual void enable() {}
-    virtual void Erase() {}
-    virtual void draw() {}
-};
-
-
-template <typename... Elems>
-struct ComposeElement : Elems... {
-    ComposeElement() = default;
-
-    ComposeElement(Elems... elems) : Elems(std::move(elems))... {}
-
-    void changePos(glm::vec2 pos) override {
-        (Elems::changePos(pos), ...);
-    }
-
-    void changeEdges(glm::vec2 edges) override {
-        (Elems::changeEdges(edges), ...);
-    }
-
-    void changeColor(glm::vec4 color) override {
-        (Elems::changeColor(color), ...);
-    }
-
-    void disable() override {
-        (Elems::disable(), ...);
-    }
-
-    void enable() override {
-        (Elems::enable(), ...);
-    }
-
-    void Erase() override {
-        (Elems::Erase(), ...);
-    }
-
-    void draw() override {
-        (Elems::draw(), ...);
-    }
-};
-
-
-struct UiQuad : virtual Composable {
+struct UiQuad {
 
     int indx = -1;
     UiQuadData data_cpy;
@@ -100,7 +51,7 @@ struct UiQuad : virtual Composable {
 
     }
 
-    void disable() override {
+    void disable() {
         if (is_active) {
             data_cpy = Data();
             Data() = {
@@ -113,7 +64,7 @@ struct UiQuad : virtual Composable {
         }
     }
 
-    void enable() override {
+    void enable() {
         if (!is_active) {
             is_active = true; // Data()'s return& depends on is_active 
             Data() = data_cpy;
@@ -157,16 +108,16 @@ struct UiQuad : virtual Composable {
     glm::vec2& Edges() { return Data().edges; }
     glm::vec4& Color() { return Data().color; }
 
-    void changePos(glm::vec2 v) override { Pos() = v; }
-    void changeEdges(glm::vec2 v) override { Edges() = v; }
-    void changeColor(glm::vec4 v) override { Color() = v; }
+    void changePos(glm::vec2 v) { Pos() = v; }
+    void changeEdges(glm::vec2 v) { Edges() = v; }
+    void changeColor(glm::vec4 v) { Color() = v; }
 
 
     virtual bool contains_cursor() {
         return Data().contains_cursor();
     }
 
-    void Erase() override {
+    void Erase() {
         if (indx <= 0) return;
 
         enable();
@@ -176,7 +127,7 @@ struct UiQuad : virtual Composable {
     }
 
 
-    void draw() override {};
+    virtual void draw() {};
 
    /* ~UiQuad() {
        /* enable();
@@ -187,7 +138,7 @@ struct UiQuad : virtual Composable {
 };
 
 
-struct UiBorder : virtual Composable {
+struct UiBorder {
 
     constexpr static int left = 0;
     constexpr static int top = 1;
@@ -224,17 +175,17 @@ struct UiBorder : virtual Composable {
         }
     }
 
-    void changePos(glm::vec2 new_pos) override {
+    void changePos(glm::vec2 new_pos) {
         pos = new_pos;
         init_sides();
     }
 
-    void changeEdges(glm::vec2 new_edge) override {
+    void changeEdges(glm::vec2 new_edge) {
         corner = new_edge;
         init_sides();
     }
 
-    void disable() override {
+    void disable() {
         
         for (int i = 0; i < 4; i++)
         {
@@ -242,7 +193,7 @@ struct UiBorder : virtual Composable {
         }
     }
 
-    void enable() override {
+    void enable() {
 
         for (int i = 0; i < 4; i++)
         {
@@ -250,7 +201,7 @@ struct UiBorder : virtual Composable {
         }
     }
 
-    void Erase() override {
+    void Erase() {
         for (int i = 0; i < 4; i++)
         {
             sides[i].Erase();
