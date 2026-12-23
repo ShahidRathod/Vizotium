@@ -40,7 +40,56 @@ void draw_widgets();
 
 
 
-struct UiQuad {
+struct Composable {
+    virtual ~Composable() = default;
+
+    virtual void changePos(glm::vec2) {}
+    virtual void changeEdges(glm::vec2) {}
+    virtual void changeColor(glm::vec4) {}
+    virtual void disable() {}
+    virtual void enable() {}
+    virtual void Erase() {}
+    virtual void draw() {}
+};
+
+
+template <typename... Elems>
+struct ComposeElement : Elems... {
+    ComposeElement() = default;
+
+    ComposeElement(Elems... elems) : Elems(std::move(elems))... {}
+
+    void changePos(glm::vec2 pos) override {
+        (Elems::changePos(pos), ...);
+    }
+
+    void changeEdges(glm::vec2 edges) override {
+        (Elems::changeEdges(edges), ...);
+    }
+
+    void changeColor(glm::vec4 color) override {
+        (Elems::changeColor(color), ...);
+    }
+
+    void disable() override {
+        (Elems::disable(), ...);
+    }
+
+    void enable() override {
+        (Elems::enable(), ...);
+    }
+
+    void Erase() override {
+        (Elems::Erase(), ...);
+    }
+
+    void draw() override {
+        (Elems::draw(), ...);
+    }
+};
+
+
+struct UiQuad : virtual Composable {
 
     int indx = -1;
     UiQuadData data_cpy;
@@ -51,7 +100,7 @@ struct UiQuad {
 
     }
 
-    void disable() {
+    void disable() override {
         if (is_active) {
             data_cpy = Data();
             Data() = {
@@ -64,7 +113,7 @@ struct UiQuad {
         }
     }
 
-    void enable() {  
+    void enable() override {
         if (!is_active) {
             is_active = true; // Data()'s return& depends on is_active 
             Data() = data_cpy;
@@ -73,21 +122,17 @@ struct UiQuad {
 
     void alloc_widget(UiQuadData recb) {
 
-      /*  if (widget_size >= widgets_n) {
-            if (free_widgets.size() == 0) {
-                throw std::length_error("INCREASE : widgets_n");
-            }
-
-            indx = *free_widgets.end();
+        if (!free_widgets.empty()) {
+            indx = free_widgets.back();
             free_widgets.pop_back();
+            widget_vbo.data[indx] = recb;
+            dbg(indx);
             return;
+        }
 
-        }*/
-
-        if (widget_size >= widgets_n) {
-            //if (free_widgets.size() == 0) {
-                throw std::length_error("INCREASE : widgets_n");
-            }
+        if (widget_size + 1 >= widgets_n) {
+            throw std::length_error("INCREASE : widgets_n");
+        }
 
         widget_size++;
         indx = widget_size;
@@ -112,16 +157,26 @@ struct UiQuad {
     glm::vec2& Edges() { return Data().edges; }
     glm::vec4& Color() { return Data().color; }
 
-    void changePos(glm::vec2 v) { Pos() = v; }
-    void changeEdges(glm::vec2 v) { Edges() = v; }
-    void changeColor(glm::vec4 v) { Color() = v; }
+    void changePos(glm::vec2 v) override { Pos() = v; }
+    void changeEdges(glm::vec2 v) override { Edges() = v; }
+    void changeColor(glm::vec4 v) override { Color() = v; }
 
 
     virtual bool contains_cursor() {
         return Data().contains_cursor();
     }
 
-    virtual void draw() {};
+    void Erase() override {
+        if (indx <= 0) return;
+
+        enable();
+        Data() = {};
+        free_widgets.push_back(indx);
+        indx = -1;
+    }
+
+
+    void draw() override {};
 
    /* ~UiQuad() {
        /* enable();
@@ -132,7 +187,7 @@ struct UiQuad {
 };
 
 
-struct UiBorder {
+struct UiBorder : virtual Composable {
 
     constexpr static int left = 0;
     constexpr static int top = 1;
@@ -169,17 +224,17 @@ struct UiBorder {
         }
     }
 
-    void changePos(glm::vec2 new_pos) {
+    void changePos(glm::vec2 new_pos) override {
         pos = new_pos;
         init_sides();
     }
 
-    void changeEdges(glm::vec2 new_edge) {
+    void changeEdges(glm::vec2 new_edge) override {
         corner = new_edge;
         init_sides();
     }
 
-    void disable() {
+    void disable() override {
         
         for (int i = 0; i < 4; i++)
         {
@@ -187,11 +242,18 @@ struct UiBorder {
         }
     }
 
-    void enable() {
+    void enable() override {
 
         for (int i = 0; i < 4; i++)
         {
             sides[i].enable();
+        }
+    }
+
+    void Erase() override {
+        for (int i = 0; i < 4; i++)
+        {
+            sides[i].Erase();
         }
     }
 

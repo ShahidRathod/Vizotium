@@ -122,7 +122,7 @@ struct CharIter {
 
 };
 
-struct TextField {
+struct TextField : virtual Composable {
     std::u32string text32;
     glm::vec4 text_clr = glm::vec4(1);
     UiQuadData field; 
@@ -179,7 +179,7 @@ struct TextField {
 
     }
 
-    void draw() {
+    void draw() override {
 
         iter.draw(text_clr);
     }
@@ -201,13 +201,13 @@ struct TextField {
 
     }
 
-    void changePos(glm::vec2 pos) {
+    void changePos(glm::vec2 pos) override {
         field.pos = pos;
         init_render_spec();
 
     }
 
-    void changeEdges(glm::vec2 e) {
+    void changeEdges(glm::vec2 e) override {
         field.edges = e;
         init_render_spec();
 

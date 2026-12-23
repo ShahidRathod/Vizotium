@@ -13,64 +13,36 @@
 #include "special_chars.h"
 
 
-struct UIFrame : UiQuad, UiBorder {
+struct UIFrame : ComposeElement<UiQuad, UiBorder> {
 
-    UIFrame() {}
+    using Base = ComposeElement<UiQuad, UiBorder>;
+
+    UIFrame() = default;
 
     UIFrame(UiQuadData recb, float border = 1) :
-        UiBorder(recb.pos, recb.edges, border),
-        UiQuad(recb) {
-    }
-
-    void changePos(glm::vec2 pos) {
-        UiQuad::changePos(pos);
-        UiBorder::changePos(pos);
-    }
-
-    void changeEdges(glm::vec2 edges) {
-        UiQuad::changeEdges(edges);
-        UiBorder::changeEdges(edges);
-    }
-
-    void disable() {
-        UiQuad::disable();
-        UiBorder::disable();
-    }
-
-    void enable() {
-        UiQuad::enable();
-        UiBorder::enable();
+        Base(UiQuad(recb), UiBorder(recb.pos, recb.edges, border)) {
     }
 };
 
 
-struct Label : UIFrame, TextField {
+struct Label : ComposeElement<UIFrame, TextField> {
 
-    Label() {}
+    using Base = ComposeElement<UIFrame, TextField>;
+
+    Label() = default;
 
     Label(
         UiQuadData recb,
         std::string str,
         glm::vec4 t_clr = glm::vec4(1)
     ) :
-        UIFrame(recb),
-        TextField(recb, str, t_clr) {
+        Base(UIFrame(recb), TextField(recb, str, t_clr)) {
 
         //dbg(font_height);
     }
 
-    void draw() {
+    void draw() override {
         if (is_active) TextField::draw();
-    }
-
-    void changePos(glm::vec2 pos) {
-        UIFrame::changePos(pos);
-        TextField::changePos(pos);
-    }
-
-    void changeEdges(glm::vec2 edge) {
-        UIFrame::changeEdges(edge);
-        TextField::changeEdges(edge);
     }
 
 };
@@ -476,6 +448,10 @@ struct Track : Interactable {
         new_pos.x = remap(x_min(), x_max(), 0.f, 1.f, f);
         thumb.changePos(new_pos);
     }
+
+    void Erase() {
+        thumb.Erase();
+    }
 };
 
 struct Slider : Interactable {
@@ -602,6 +578,14 @@ struct Slider : Interactable {
 
     }
 
+    void Erase() {
+        back.Erase();
+        bar.Erase();
+        min_l.Erase();
+        val_l.Erase();
+        max_l.Erase();
+    }
+
 };
 
 
@@ -684,6 +668,10 @@ struct ColorSlider : Track {
         draw_texture(frame.Pos(), frame.Edges(), tex);
     }
 
+    void Erase() {
+        Track::Erase();
+        frame.Erase();
+    }
     
 };
 
@@ -730,29 +718,29 @@ struct OptimizerPanel : Interactable {
     OptimizerPanel(glm::vec2 pos, OptimizerType t) {
         type = t;
 
-        glm::vec2 span_edge((nobuttons * height), (4 * height));
+        glm::vec2 button_edges{ width, height };
+        glm::vec2 name_edges{ width, height };
+        glm::vec2 frame_edges{ width, 2 * height };
 
-        panel_span = { pos,span_edge,button_clr };
-        UiQuadData frame_quad({}, {}, button_clr);
+        glm::vec2 name_pos{ pos.x + width, pos.y };
+        glm::vec2 frame_pos{ name_pos.x, name_pos.y - 2 * height };
 
-        Layout base_layout{
-            Ratio{ 1 },
-            Ratio{ 2 ,1,1 },
-            panel_span
+        panel_span = {
+            frame_pos,
+            glm::vec2{ width, 3 * height },
+            button_clr
         };
 
-        frame = UIFrame{ frame_quad };
-
-        base_layout.interate_n_apply(frame);
+        frame = UIFrame{ UiQuadData{ frame_pos, frame_edges, button_clr } };
 
         name = TextInput(
-            base_layout.iterate(),
+            UiQuadData{ name_pos, name_edges, button_clr },
             give_optimizer_string(type));
 
         Layout panel_layout{
            Ratio{ 1 } * nobuttons,
            Ratio{ 1 },
-           base_layout.iterate()
+           UiQuadData{ pos, button_edges, button_clr }
         };
 
         auto make_button = [&](std::string name) {
@@ -780,23 +768,23 @@ struct OptimizerPanel : Interactable {
     }
 
     bool contains_cursor() {
-        if (expanded) return panel_span.contains_cursor();
-
-
-        else {
-            for (auto& b : buttons)
-            {
-                if (b.contains_cursor()) return true;
+        bool over_buttons = false;
+        for (auto& b : buttons)
+        {
+            if (b.contains_cursor()) {
+                over_buttons = true;
+                break;
             }
         }
-        return false;
+
+        if (expanded) return over_buttons || panel_span.contains_cursor();
+        return over_buttons;
     }
 
 
     void update_interaction() {
 
         Interactable::update_interaction();
-        dbg(is_cursr_in, was_cursr_in);
         name.update_interaction();
 
         for (auto& b : varibles) b.update_interaction();
@@ -817,8 +805,6 @@ struct OptimizerPanel : Interactable {
     void draw() {
         name.draw();
 
-        
-        dbg(frame.is_active);
         for (auto& b : varibles) b.draw();
         for (auto& t : texts) t.draw();
         for (auto& b : buttons) b.draw();
@@ -849,6 +835,23 @@ struct OptimizerPanel : Interactable {
 
     void translate_y(float y) {
         translate_panel({ 0,y });
+
+    }
+
+    void Erase() {
+
+        frame.Erase();
+        name.Erase();
+
+        for (auto& v : varibles)
+        {
+            v.Erase();
+        }
+
+        for (auto& btn : buttons)
+        {
+            btn.Erase();
+        }
     }
 
 };
@@ -861,98 +864,33 @@ struct DropDown : Interactable {
     Button add_btn;
     glm::vec2 pos;
 
-    int active_panel = -1; 
-
-    static constexpr float shift_dis = OptimizerPanel::collaped_h * 3;
     DropDown(glm::vec2 pos) {
         this->pos = pos;
 
-        float c_h = OptimizerPanel::collaped_h;
-        glm::vec2 edges = { OptimizerPanel::width ,c_h };
-        add_btn = Button{ UiQuadData{ pos,edges,button_clr },"+" };
-        
-
-    }
-
-    bool contains_cursor() override {
-
-        for (int i = 0; i<panels.size() ; i++) {
-            if (panels[i].contains_cursor()) {
-                active_panel = i;
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    void shift_panel(int i,int factr) {
-        float h = factr * shift_dis;
-        panels[i].translate_y(h);
-    }
-
-    void shift_panels(int st , int end, int factr) {
-        for (int i = st;i < end;i++) shift_panel(i, factr);
-    }
-
-    void on_hover_enter() override {
-        shift_panels(active_panel + 1, panels.size(), -1);
-        translate_y(add_btn,-shift_dis);
-    }
-
-    void exit() override {
-        shift_panels(active_panel + 1, panels.size(), 1);
-        active_panel = -1;
-        translate_y(add_btn, shift_dis);
-
-
+        glm::vec2 edges = { OptimizerPanel::width, OptimizerPanel::collaped_h };
+        add_btn = Button{ UiQuadData{ pos, edges, button_clr }, "+" };
     }
 
     void update_interaction() {
-      
-
+        add_btn.update_interaction();
 
         if (clicked(add_btn)) {
-            glm::vec2 panel_pos = add_btn.pos;
-            float offset =  add_btn.Edges().y;
-            panel_pos.y -= 3 * offset;
-            panels.emplace_back(panel_pos, OptimizerType::Plain);
+            float offset = add_btn.Edges().y;
             float gap = offset / 2;
+
+            panels.emplace_back(add_btn.Pos(), OptimizerType::Plain);
             translate_y(add_btn, -(offset + gap));
         }
 
-        
-        if (!panels.size()) return;
-        
-        int active_panel_before = active_panel;
-        Interactable::update_interaction();
-
-
-       
-        dbg(active_panel_before, active_panel,is_cursr_in,was_cursr_in);
-
-        if (active_panel != -1 && active_panel_before != -1
-            && std::abs(active_panel - active_panel_before) == 1) {
-
-            if (active_panel_before > active_panel) {
-                shift_panel(active_panel_before, -1);
-            }
-
-            if (active_panel_before < active_panel) {
-                
-                shift_panel(active_panel, 1);
-            }
-
-        }
-
         for (auto& p : panels)
-        {
             p.update_interaction();
-        }
-
-
     }
 
-    
+    void Erase() {
+        add_btn.Erase();
+
+        for (auto& p : panels)
+            p.Erase();
+    }
 };
 

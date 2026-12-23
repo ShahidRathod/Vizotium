@@ -167,8 +167,7 @@ void update_ui() {
 
         p.update_interaction();
 
-        for (int i = 0; i < 4; i++)
-        {
+        for (int i = 0; i < 4; i++) {
            /* dbg(i);
             say(\n);
             dbg_iter(p.buttons[i].on_color, 4);
@@ -193,7 +192,6 @@ void update_ui() {
     }
 
     input.update_interaction();
-
     clr_select.update_interaction();
 
     if (dropdown) {
