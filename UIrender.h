@@ -78,7 +78,6 @@ struct UiQuad {
                 throw std::length_error("INCREASE : widgets_n");
             }
 
-
             indx = *free_widgets.end();
             free_widgets.pop_back();
             return;
@@ -124,11 +123,11 @@ struct UiQuad {
 
     virtual void draw() {};
 
-    ~UiQuad() {
+   /* ~UiQuad() {
        /* enable();
         Data() = {};
-        */
-    }
+        
+    }*/
 
 };
 

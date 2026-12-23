@@ -794,17 +794,17 @@ struct OptimizerPanel : Interactable {
 
 
     void update_interaction() {
+
         Interactable::update_interaction();
+        dbg(is_cursr_in, was_cursr_in);
         name.update_interaction();
 
         for (auto& b : varibles) b.update_interaction();
 
         bool press = false;
-        for (int i = 0; i < nobuttons; i++)
-        {
+        for (int i = 0; i < nobuttons; i++) {
             buttons[i].update_interaction();
             if (clicked(buttons[i])) {
-
                 press = true;
                 btn_pressed = i;
             }
@@ -817,6 +817,8 @@ struct OptimizerPanel : Interactable {
     void draw() {
         name.draw();
 
+        
+        dbg(frame.is_active);
         for (auto& b : varibles) b.draw();
         for (auto& t : texts) t.draw();
         for (auto& b : buttons) b.draw();
@@ -941,6 +943,11 @@ struct DropDown : Interactable {
                 shift_panel(active_panel, 1);
             }
 
+        }
+
+        for (auto& p : panels)
+        {
+            p.update_interaction();
         }
 
 
