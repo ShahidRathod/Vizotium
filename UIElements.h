@@ -32,14 +32,9 @@ struct UIFrame : UiQuad, UiBorder {
         UiBorder::changeEdges(edges);
     }
 
-    void disable() {
-        UiQuad::disable();
-        UiBorder::disable();
-    }
-
-    void enable() {
-        UiQuad::enable();
-        UiBorder::enable();
+    void set_active(bool v) {
+        UiQuad::set_active(v);
+        UiBorder::set_active(v);
     }
 
     void Erase() {
@@ -69,7 +64,9 @@ struct Label : UIFrame, TextField {
     }
 
     void changePos(glm::vec2 pos) {
+
         UIFrame::changePos(pos);
+
         TextField::changePos(pos);
     }
 
@@ -145,11 +142,14 @@ struct Button : Interactable, Label {
     glm::vec4 border_on_clr = glm::vec4(1);
     glm::vec4 border_off_clr = glm::vec4(0.7, 0.7, 0.7, 1);
 
+    bool is_toggle = false;
+    bool button_toggle_on = false;
+
 
     Button() {}
 
     bool contains_cursor() {
-        return Label::contains_cursor();
+        return Label::contains_cursor() || button_toggle_on;
     }
 
     template<typename... Args>
@@ -170,7 +170,17 @@ struct Button : Interactable, Label {
 
     }
 
-    void on_click() {}
+    void on_click() {
+        if (is_toggle) button_toggle_on ^= 1;
+    }
+    
+    void out_click() {
+        button_toggle_on = 0;
+    }
+
+    bool is_toggle_on() {
+        return is_toggle && button_toggle_on;
+    }
 
 };
 
@@ -427,7 +437,7 @@ struct Track : Interactable {
     UiQuadData track;
     Button thumb;
     bool sliding = false;
-    
+
     Track() {}
 
     float x_min() { return track.pos.x; }
@@ -439,7 +449,7 @@ struct Track : Interactable {
         UiQuadData button_frame = track;
         button_frame.edges.x = button_frame.edges.y;
         thumb = Button{ button_frame, "" };
-        
+
     }
 
     void on_hover_enter() {
@@ -489,6 +499,16 @@ struct Track : Interactable {
     void Erase() {
         thumb.Erase();
     }
+
+    void set_active(bool v) {
+        thumb.set_active(v);
+    }
+
+    void changePos(glm::vec2 pos) {
+        glm::vec2 trnslate = pos - track.pos;
+        track.changePos(pos);
+        translate(thumb, trnslate);
+    }
 };
 
 struct Slider : Interactable {
@@ -505,6 +525,21 @@ struct Slider : Interactable {
     static constexpr float track_thickness = 5;
     static constexpr float slider_thikness = 10 * track_thickness;
 
+    Layout base_layout, labels_layout;
+
+    void ChangePos(glm::vec2 pos) {
+
+        back.changePos(pos);
+        base_layout.reset_pos(pos);
+
+        base_layout.iterate_apply_pos(bar);
+
+        labels_layout.reset_pos(base_layout.iterate().pos);
+        labels_layout.iterate_apply_pos(min_l, min_sep, val_l, max_sep, max_l);
+        dbg_iter(min_l.field.pos, 2);
+    }
+
+
     Slider(std::string name, glm::vec2 pos_, float len) {
 
         var_name = name + " : ";
@@ -514,7 +549,7 @@ struct Slider : Interactable {
             button_clr }
             );
 
-        Layout base_layout(
+        base_layout = Layout(
             Ratio{ 1 },
             Ratio{ 1,1.5 },
             back.Data()
@@ -522,7 +557,7 @@ struct Slider : Interactable {
 
         bar = Track(base_layout.iterate());
 
-        Layout labels_layout(
+        labels_layout = Layout (
             Ratio{ 3, 1,3,1,3 },
             Ratio{ 1 },
             base_layout.iterate());
@@ -623,6 +658,13 @@ struct Slider : Interactable {
         max_l.Erase();
     }
 
+    void set_active(bool v) {
+        back.set_active(v);
+        bar.set_active(v);
+        min_l.set_active(v);
+        val_l.set_active(v);
+        max_l.set_active(v);
+    }
 };
 
 
@@ -698,7 +740,7 @@ struct ColorSlider : Track {
     }
 
     void draw() {
-
+        if (!frame.is_active) return;
         initiate_texture_program(1);
         uplaod_text_color(glm::vec4(0));
         // color is irreleveant here
@@ -710,7 +752,18 @@ struct ColorSlider : Track {
         frame.Erase();
     }
     
+    void changePos(glm::vec2 pos) {
+        frame.changePos(pos);
+        Track::changePos(pos);
+    }
+
+    void set_active(bool v) {
+        Track::set_active(v);
+        frame.set_active(v);
+    }
 };
+
+extern ColorSlider clr_select;
 
 struct OptimizerPanel : Interactable {
     UiQuadData panel_span;
@@ -741,43 +794,49 @@ struct OptimizerPanel : Interactable {
 
     void expand() {
         expanded = true;
-        frame.enable();
-        name.enable();
+        frame.set_active(true);
+        name.set_active(true);
     }
 
     void collapse() {
         expanded = false;
-        frame.disable();
-        name.disable();
+        frame.set_active(false);
+        name.set_active(false);
+        buttons[color_btn].button_toggle_on = false;
     }
 
+    OptimizerPanel() = default;
 
     OptimizerPanel(glm::vec2 pos, OptimizerType t) {
+
+        pos.y -= height * 3;
         type = t;
 
-        glm::vec2 button_edges{ width, height };
-        glm::vec2 name_edges{ width, height };
-        glm::vec2 frame_edges{ width, 2 * height };
+        glm::vec2 span_edge(nobuttons  * height, 4 * height);
 
-        glm::vec2 name_pos{ pos.x + width, pos.y };
-        glm::vec2 frame_pos{ name_pos.x, name_pos.y - 2 * height };
+        panel_span = { pos,span_edge,button_clr };
 
-        panel_span = {
-            frame_pos,
-            glm::vec2{ width, 3 * height },
-            button_clr
+        Layout base_layout {
+            Ratio{ 1 },
+            Ratio{ 2 ,1,1 },
+            panel_span
         };
 
-        frame = UIFrame{ UiQuadData{ frame_pos, frame_edges, button_clr } };
+        frame = UIFrame{ base_layout.iterate()};
 
         name = TextInput(
-            UiQuadData{ name_pos, name_edges, button_clr },
+            base_layout.iterate(),
             give_optimizer_string(type));
+
+        glm::vec2 name_frame_shift = glm::vec2(nobuttons * height, height);
+        
+        translate(name, name_frame_shift);
+        translate(frame, name_frame_shift);
 
         Layout panel_layout{
            Ratio{ 1 } * nobuttons,
            Ratio{ 1 },
-           UiQuadData{ pos, button_edges, button_clr }
+           base_layout.iterate()
         };
 
         auto make_button = [&](std::string name) {
@@ -791,6 +850,7 @@ struct OptimizerPanel : Interactable {
         buttons[pause] = make_button("pause");
         buttons[reset] = make_button("reset");
         buttons[exit_btn] = make_button("exit");
+        buttons[color_btn].is_toggle = true;
 
         collapse();
 
@@ -801,23 +861,45 @@ struct OptimizerPanel : Interactable {
     }
 
     void exit() {
+
+        slider_action(false);
         collapse();
     }
 
     bool contains_cursor() {
         bool over_buttons = false;
-        for (auto& b : buttons)
-        {
+
+        for (auto& b : buttons) {
             if (b.contains_cursor()) {
                 over_buttons = true;
                 break;
             }
         }
 
-        if (expanded) return over_buttons || panel_span.contains_cursor();
+        if (expanded) return
+            over_buttons ||
+            frame.contains_cursor() ||
+            name.contains_cursor() ||
+            (buttons[color_btn].is_toggle_on());
+
         return over_buttons;
+
     }
 
+    void slider_action(bool on) {
+
+        clr_select.set_active(on);
+
+        float h = -(2 * on - 1) * height;
+        
+        if (on) {
+            clr_select.changePos(name.Pos());
+        }
+
+        translate_y(frame, h);
+        translate_y(name, h);
+        
+    }
 
     void update_interaction() {
 
@@ -826,17 +908,26 @@ struct OptimizerPanel : Interactable {
 
         for (auto& b : varibles) b.update_interaction();
 
-        bool press = false;
+        btn_pressed = false;
         for (int i = 0; i < nobuttons; i++) {
             buttons[i].update_interaction();
             if (clicked(buttons[i])) {
-                press = true;
-                btn_pressed = i;
+                btn_pressed = true;
+                btn_pressedno = i;
             }
         }
 
 
+        if (clicked(clr_select.track)) {
+            buttons[color_btn].button_toggle_on = true;
+        }
 
+        if (btn_pressed) {
+            if (btn_pressedno == color_btn) {
+                slider_action(buttons[color_btn].is_toggle_on());
+            }
+        }
+        
     }
 
     void draw() {
@@ -865,12 +956,8 @@ struct OptimizerPanel : Interactable {
         }
     }
 
-    void translate_x(float x) {
-        translate_panel({x,0});
-    }
 
-
-    void translate_y(float y) {
+    void pnltranslate_y(float y) {
         translate_panel({ 0,y });
 
     }
@@ -895,7 +982,6 @@ struct OptimizerPanel : Interactable {
 
 
 
-
 struct DropDown : Interactable {
     std::vector <OptimizerPanel> panels;
     Button add_btn;
@@ -908,6 +994,39 @@ struct DropDown : Interactable {
         add_btn = Button{ UiQuadData{ pos, edges, button_clr }, "+" };
     }
 
+
+    void shift_panel(int i, float dis) {
+        panels[i].pnltranslate_y(dis);
+    }
+
+    void shift_panels(int st, int end, float dis) {
+        for (int i = st;i < end;i++) shift_panel(i, dis);
+    }
+
+    void remove_panel(int pno) {
+
+
+        float dis = 3 * add_btn.Edges().y / 2;
+        OptimizerPanel& p = panels[pno];
+        int p_sz = panels.size();
+
+        p.Erase();
+        say(exit pressed);
+
+        dis = 3 * add_btn.Edges().y / 2;
+        translate_y(add_btn, dis);
+
+        if (pno < p_sz - 1) shift_panels(pno + 1, p_sz, dis);
+
+        for (int i = pno + 1;i < p_sz;i++) {
+
+            panels[i - 1] = std::move(panels[i]);
+        }
+
+        panels.resize(p_sz - 1);
+    }
+
+
     void update_interaction() {
         add_btn.update_interaction();
 
@@ -915,12 +1034,28 @@ struct DropDown : Interactable {
             float offset = add_btn.Edges().y;
             float gap = offset / 2;
 
-            panels.emplace_back(add_btn.Pos(), OptimizerType::Plain);
+            panels.emplace_back(add_btn.Pos() , OptimizerType::Plain);
             translate_y(add_btn, -(offset + gap));
         }
 
-        for (auto& p : panels)
+        for (int i = 0; i < panels.size(); i++) {
+            auto& p = panels[i];
+
             p.update_interaction();
+
+            float dis = 0;
+            if (p.btn_pressed) {
+                switch (p.btn_pressedno) {
+
+                case OptimizerPanel::exit_btn:
+                    remove_panel(i);
+                    break;
+
+                default:
+                    break;
+                }
+            }
+        }
     }
 
     void Erase() {
@@ -928,6 +1063,7 @@ struct DropDown : Interactable {
 
         for (auto& p : panels)
             p.Erase();
+
     }
 };
 
