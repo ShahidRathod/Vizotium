@@ -208,7 +208,8 @@ struct OptimizerPanel : Interactable {
 
     UiQuadData formula_rect(float x, float y, float w, float h) {
         glm::vec2 pos = frame.Pos();
-        glm::vec2 edges = frame.Edges();
+        glm::vec2 edges = frame.Edges(); 
+        // so y default the every level text appears at the centre of frame
         return UiQuadData{
             pos + glm::vec2(x * edges.x, y * edges.y),
             glm::vec2(w * edges.x, h * edges.y),
@@ -279,50 +280,53 @@ struct OptimizerPanel : Interactable {
             U" + (1 - " UNI_BETA UNI_SUB_2 U") g" UNI_SUB_T UNI_SUPER_2);
 
         // m_hat_t = m_t / (1 - beta_1^t)
-        {
-            int numr = add_formula_text(U"m = m");
-            math_symbols.subscript(texts[numr], 0, U't');
-            math_symbols.hat(texts[numr], 0);
-            math_symbols.subscript(texts[numr], 4, U't');
-            math_symbols.hat(texts[numr], 4);
 
-            int denom = add_formula_text(U"1-" UNI_BETA);
-            math_symbols.subscript(texts[denom], 2, U'1');
-            math_symbols.superscript(texts[denom], 2, U't');
+        int numr = add_formula_text(U"m = m");
+        math_symbols.subscript(texts[numr], 0, U't');
+        math_symbols.hat(texts[numr], 0);
+        math_symbols.subscript(texts[numr], 4, U't');
+        math_symbols.hat(texts[numr], 4);
 
-            math_symbols.divide(texts[numr], texts[denom], 4, 5);
-        }
+
+        int denom = add_formula_text(U"1-" UNI_BETA);
+
+        math_symbols.divide(texts[numr], texts[denom], 4, 5);
+
+        math_symbols.subscript(texts[denom], 2, U'1');
+        math_symbols.superscript(texts[denom], 2, U't');
+
 
         // v_hat_t = v_t / (1 - beta_2^t)
-        {
-            int numr = add_formula_text(U"v = v");
-            math_symbols.subscript(texts[numr], 0, U't');
-            math_symbols.hat(texts[numr], 0);
-            math_symbols.subscript(texts[numr], 4, U't');
-            math_symbols.hat(texts[numr], 4);
 
-            int denom = add_formula_text(U"1-" UNI_BETA);
-            math_symbols.subscript(texts[denom], 2, U'2');
-            math_symbols.superscript(texts[denom], 2, U't');
+        int numr2 = add_formula_text(U"v = v");
+        math_symbols.subscript(texts[numr2], 0, U't');
+        math_symbols.hat(texts[numr2], 0);
+        math_symbols.subscript(texts[numr2], 4, U't');
+        math_symbols.hat(texts[numr2], 4);
 
-            math_symbols.divide(texts[numr], texts[denom], 4, 5);
-        }
+        int denom2 = add_formula_text(U"1-" UNI_BETA);
+
+        math_symbols.divide(texts[numr2], texts[denom2], 4, 5);
+
+        math_symbols.subscript(texts[denom2], 2, U'2');
+        math_symbols.superscript(texts[denom2], 2, U't');
+
 
         // theta_{t+1} = theta_t - eta * m_hat_t / (sqrt(v_hat_t) + epsilon)
-        {
-            int numr = add_formula_text(
-                UNI_THETA UNI_SUB_T UNI_SUB_PLUS UNI_SUB_1
-                U" = " UNI_THETA UNI_SUB_T U" - " UNI_ETA U" m");
-            math_symbols.subscript(texts[numr], 14, U't');
-            math_symbols.hat(texts[numr], 14);
 
-            int denom = add_formula_text(U" v+" UNI_EPSILON);
-            math_symbols.subscript(texts[denom], 1, U't');
-            math_symbols.hat(texts[denom], 1);
-            math_symbols.sqrt(texts[denom], 1, 2);
+        int numr3 = add_formula_text(
+            UNI_THETA UNI_SUB_T UNI_SUB_PLUS UNI_SUB_1
+            U" = " UNI_THETA UNI_SUB_T U" - " UNI_ETA U" m");
+        math_symbols.subscript(texts[numr3], 14, U't');
+        math_symbols.hat(texts[numr3], 14);
 
-            math_symbols.divide(texts[numr], texts[denom], 14, 15);
-        }
+        int denom3 = add_formula_text(U" v+" UNI_EPSILON);
+
+        math_symbols.divide(texts[numr3], texts[denom3], 14, 15);
+        math_symbols.subscript(texts[denom3], 1, U't');
+        math_symbols.hat(texts[denom3], 1);
+        math_symbols.sqrt(texts[denom3], 1, 2);
+
     }
 
     void build_rms_formula() {
@@ -347,6 +351,7 @@ struct OptimizerPanel : Interactable {
 
             math_symbols.divide(texts[numr], texts[denom], 12, 16);
         }
+
     }
 
     void build_adagrad_formula() {

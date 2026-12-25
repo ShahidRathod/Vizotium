@@ -202,19 +202,16 @@ struct TextField {
     void changeText(std::u32string str) {
         text32 = std::move(str);
         iter = CharIter(field.pos, field.edges, text32);
-
     }
 
     void changePos(glm::vec2 pos) {
         field.pos = pos;
         init_render_spec();
-
     }
 
     void changeEdges(glm::vec2 e) {
         field.edges = e;
         init_render_spec();
-
     }
 
 };
