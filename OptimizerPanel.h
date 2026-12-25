@@ -4,16 +4,74 @@
 
 extern ColorSlider clr_select;
 
+
+
+
+Ratio option_buttons_ratio(OptimizerType t) {
+    std::vector<float> lens(no_optimizer_types());
+
+    for (auto& i : lens)
+    {
+        auto t = static_cast<OptimizerType>(i);
+        i = (float)render_length_x(give_optimizer_string(t));
+    }
+
+    std::swap(lens[0], lens[static_cast<int>(t)]);
+    return Ratio{ std::move(lens) };
+
+
+}
+
+
+
+constexpr int nooption = static_cast<int>(OptimizerType::COUNT);
+constexpr float pnl_btn_height = 40.f;
+
+std::array<Button, nooption> options;
+
+Layout options_layout(int i, glm::vec2 pos) {
+
+    Ratio ratio = option_buttons_ratio(OptimizerType::Plain);
+    float scale = font_height / pnl_btn_height;
+
+    return   Layout(
+        ratio,
+        Ratio{ 1 },
+        UiQuadData{ pos,{ ratio.sum() * scale ,pnl_btn_height },button_clr });
+
+}
+
+void setup_options(OptimizerType t) {
+
+    Layout layout = options_layout(static_cast<int>(t), { 0,0 });
+
+    for (int i = 0;i < no_optimizer_types();i++) {
+
+        options[i] = Button(layout.iterate(), to32(give_optimizer_string(i)));
+    }
+
+    set_active(options, false);
+
+}
+
+
+
+void update_option(OptimizerType t,glm::vec2 pos) {
+
+    Layout layout = options_layout(static_cast<int>(t), pos);
+
+    for (int i = 0;i < no_optimizer_types();i++) {
+        layout.interate_n_apply(options[i]);
+    }
+    
+    set_active(options, true);
+
+
+}
+
 struct OptimizerPanel : Interactable {
 
-    UiQuadData panel_span;
-    UIFrame frame;
-    TextInput name;
-
-    std::vector<Button> varibles;
-    std::vector <TextField> texts;
-    MathSymbols math_symbols;
-
+  
     static constexpr int nobuttons = 5;
 
     static constexpr int color_btn = 0;
@@ -21,9 +79,8 @@ struct OptimizerPanel : Interactable {
     static constexpr int pause = 2;
     static constexpr int reset = 3;
     static constexpr int exit_btn = 4;
-    static constexpr float height = 40.f;
-    static constexpr float collaped_h = height;
-    static constexpr float width = nobuttons * height;
+    static constexpr float collaped_h = pnl_btn_height;
+    static constexpr float width = nobuttons * pnl_btn_height;
     static constexpr float formula_level_height = 35.f;
     static constexpr float formula_padding = 8.f;
     static constexpr glm::vec4 formula_text_clr = glm::vec4(0.95f, 0.97f, 1.f, 1.f);
@@ -32,13 +89,23 @@ struct OptimizerPanel : Interactable {
     int btn_pressed = false;
 
 
+    UiQuadData panel_span;
+    UIFrame frame;
+    TextInput name;
+    std::vector<Button> varibles;
+    std::vector <TextField> texts;
+    MathSymbols math_symbols;
     std::array <ImgButton, nobuttons> buttons;
+
     bool expanded = false;
     bool slider_open = false;
     OptimizerType type;
 
     bool measuring = false;
     
+    void pop_options() {
+
+    }
 
     void expand() {
         expanded = true;
@@ -94,7 +161,7 @@ struct OptimizerPanel : Interactable {
 
         clr_select.set_active(on);
 
-        float h = on ? -height : height;
+        float h = on ? -pnl_btn_height : pnl_btn_height;
 
         if (on) {
             clr_select.changePos(name.Pos());
@@ -209,7 +276,8 @@ struct OptimizerPanel : Interactable {
     UiQuadData formula_rect(float x, float y, float w, float h) {
         glm::vec2 pos = frame.Pos();
         glm::vec2 edges = frame.Edges(); 
-        // so y default the every level text appears at the centre of frame
+        // by default the every level text appears at the centre of frame
+
         return UiQuadData{
             pos + glm::vec2(x * edges.x, y * edges.y),
             glm::vec2(w * edges.x, h * edges.y),
@@ -218,8 +286,6 @@ struct OptimizerPanel : Interactable {
     }
 
     UiQuadData formula_level_rect(int level, float x = 0.04f, float w = 0.92f) {
-        if (measuring)
-            return formula_rect(x, 0.f, w, 1.f);
 
         float h = formula_level_height / frame.Edges().y;
         float y = 1.f - (level + 1) * h;
@@ -282,16 +348,17 @@ struct OptimizerPanel : Interactable {
         // m_hat_t = m_t / (1 - beta_1^t)
 
         int numr = add_formula_text(U"m = m");
+
         math_symbols.subscript(texts[numr], 0, U't');
         math_symbols.hat(texts[numr], 0);
         math_symbols.subscript(texts[numr], 4, U't');
         math_symbols.hat(texts[numr], 4);
 
-
         int denom = add_formula_text(U"1-" UNI_BETA);
 
         math_symbols.divide(texts[numr], texts[denom], 4, 5);
 
+      
         math_symbols.subscript(texts[denom], 2, U'1');
         math_symbols.superscript(texts[denom], 2, U't');
 
@@ -299,6 +366,7 @@ struct OptimizerPanel : Interactable {
         // v_hat_t = v_t / (1 - beta_2^t)
 
         int numr2 = add_formula_text(U"v = v");
+
         math_symbols.subscript(texts[numr2], 0, U't');
         math_symbols.hat(texts[numr2], 0);
         math_symbols.subscript(texts[numr2], 4, U't');
@@ -317,16 +385,20 @@ struct OptimizerPanel : Interactable {
         int numr3 = add_formula_text(
             UNI_THETA UNI_SUB_T UNI_SUB_PLUS UNI_SUB_1
             U" = " UNI_THETA UNI_SUB_T U" - " UNI_ETA U" m");
+
         math_symbols.subscript(texts[numr3], 14, U't');
         math_symbols.hat(texts[numr3], 14);
 
         int denom3 = add_formula_text(U" v+" UNI_EPSILON);
 
         math_symbols.divide(texts[numr3], texts[denom3], 14, 15);
+
+       
         math_symbols.subscript(texts[denom3], 1, U't');
         math_symbols.hat(texts[denom3], 1);
         math_symbols.sqrt(texts[denom3], 1, 2);
 
+        //add_formula_text(U"1-" UNI_BETA);
     }
 
     void build_rms_formula() {
@@ -346,10 +418,10 @@ struct OptimizerPanel : Interactable {
                 U" = " UNI_THETA UNI_SUB_T U" - " UNI_ETA U" g" UNI_SUB_T);
 
             int denom = add_formula_text(U" v+" UNI_EPSILON);
+            math_symbols.divide(texts[numr], texts[denom], 12, 16);
+
             math_symbols.subscript(texts[denom], 1, U't');
             math_symbols.sqrt(texts[denom], 1, 2);
-
-            math_symbols.divide(texts[numr], texts[denom], 12, 16);
         }
 
     }
@@ -371,10 +443,10 @@ struct OptimizerPanel : Interactable {
                 U" = " UNI_THETA UNI_SUB_T U" - " UNI_ETA U" g" UNI_SUB_T);
 
             int denom = add_formula_text(U" G+" UNI_EPSILON);
+            math_symbols.divide(texts[numr], texts[denom], 12, 16);
+
             math_symbols.subscript(texts[denom], 1, U't');
             math_symbols.sqrt(texts[denom], 1, 2);
-
-            math_symbols.divide(texts[numr], texts[denom], 12, 16);
         }
     }
 
@@ -424,17 +496,17 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
     float frame_w = content_width + 2.f * formula_padding;
     float frame_h = levels * formula_level_height;
 
-    glm::vec2 button_edges{ nobuttons * height, height };
+    glm::vec2 button_edges{ nobuttons * pnl_btn_height, pnl_btn_height };
 
     panel_span = {
-        glm::vec2{ pos.x, pos.y - frame_h - height },
-        glm::vec2{ width, frame_h + 2.f * height },
+        glm::vec2{ pos.x, pos.y - frame_h - pnl_btn_height },
+        glm::vec2{ width, frame_h + 2.f * pnl_btn_height },
         button_clr
     };
 
     Layout base_layout{
         Ratio{ 1 },
-        Ratio{ frame_h, height, height },
+        Ratio{ frame_h, pnl_btn_height, pnl_btn_height },
         panel_span
     };
 
@@ -446,7 +518,7 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
         base_layout.iterate(),
         give_optimizer_string(type));
 
-    glm::vec2 name_frame_shift{ button_edges.x, height };
+    glm::vec2 name_frame_shift{ button_edges.x, pnl_btn_height };
     translate(name, name_frame_shift);
     translate(frame, name_frame_shift);
 

@@ -234,6 +234,14 @@ void translate_y(T& elem, float y) {
     translate(elem, glm::vec2{ 0,y });
 }
 
+template <typename T,int N>
+void set_active(std::array<T,N> elems,bool a) {
+    for (auto& e : elems)
+    {
+        elems.set_active(a);
+    }
+}
+
 // Draws a colored box and its four border sides. Text lives in a separate
 // TextField, so a frame can exist without any text.
 

@@ -192,20 +192,25 @@ struct MathSymbols {
         float line_len = std::max(nspan.edges.x, dspan.edges.x);
         float center_x = nspan.pos.x + nspan.edges.x / 2.f;
 
-        float gap = 8;
+        float gap = 10;
         float bar_y = nspan.pos.y - gap;
         glm::vec2 line_pos{ center_x - line_len / 2.f, bar_y };
 
         SpclChar line = make_line(line_pos, line_len, nspan.edges.y, numr.text_clr);
+
         stretch_line_x(line, 0.1f);
         symbols.push_back(line);
-      
+
+        glm::vec2 denom_edges = dspan.edges;
+        denom_edges.y = denom.field.edges.y;
+
         glm::vec2 demon_pos(
-            line_pos.x - dspan.edges.x / 10,
-            bar_y - gap - dspan.edges.y * (1 + 1 / 10));
+            line_pos.x - denom_edges.x / 10,
+            bar_y - denom_edges.y * (1 + 1 / 10));
 
         denom.changePos(demon_pos);
-        denom.changeEdges(dspan.edges * 1.2f);
+
+        denom.changeEdges(denom_edges);
 
     }
 

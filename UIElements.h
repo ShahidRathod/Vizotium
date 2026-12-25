@@ -211,7 +211,7 @@ struct ImgButton : Button {
     template <typename... Args>
     ImgButton(Args... args): Button(args...) {
 
-        std::string path = TextField::to8(text32);
+        std::string path = to8(text32);
         load_texture(path);
 
     }
@@ -331,7 +331,7 @@ struct TextInput : Button {
                 chars_pressed.begin(), chars_pressed.end(),
                 std::back_inserter(new_text));
             if (new_text != text32) changeText(new_text);
-            dbg(taking_input, TextField::to8(text32), TextField::to8(new_text),
+            dbg(taking_input, to8(text32), to8(new_text),
                 chars_pressed);
 
             PROCESS(KEY_ESCAPE,
@@ -374,12 +374,12 @@ struct NumInputs : TextInput {
 
     template<typename... Args>
     NumInputs(Args... args) : TextInput(args...) {
-        value = std::stof(TextField::to8(text32));
+        value = std::stof(to8(text32));
     }
 
     void revert() {
         TextInput::revert();
-        parse_float_full(TextField::to8(text32), value);
+        parse_float_full(to8(text32), value);
     }
 
     void on_click() {
@@ -399,7 +399,7 @@ struct NumInputs : TextInput {
 
         changeText(val);
         float parsed = 0.f;
-        if (parse_float_full(TextField::to8(text32), parsed))
+        if (parse_float_full(to8(text32), parsed))
             value = parsed;
         else
             changeText(prev_text);
@@ -409,13 +409,13 @@ struct NumInputs : TextInput {
     
     void update_interaction() {
         TextInput::update_interaction();
-        if (has_changed) change_value(TextField::to8(text32));
+        if (has_changed) change_value(to8(text32));
     }
 
 
     void out_click() {
         if (!taking_input) return;
-        change_value(TextField::to8(text32));
+        change_value(to8(text32));
         TextInput::out_click();
     }
 

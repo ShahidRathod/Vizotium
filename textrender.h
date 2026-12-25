@@ -179,6 +179,20 @@ void setup_text_program() {
     glEnableVertexAttribArray(0);
 }
 
+
+std::u32string to32(const std::string& str) {
+    std::u32string out;
+    utf8::utf8to32(str.begin(), str.end(), std::back_inserter(out));
+    return out;
+}
+
+std::string to8(const std::u32string& str) {
+    std::string out;
+    utf8::utf32to8(str.begin(), str.end(), std::back_inserter(out));
+    return out;
+}
+
+
 int render_length_x(std::u32string str) {
     int len = 0;
     for (char32_t c : str) {
@@ -186,6 +200,11 @@ int render_length_x(std::u32string str) {
     }
     return len;
 }
+
+int render_length_x(std::string str) {
+    return render_length_x(to32(str));
+}
+
 
 int render_length_x(std::vector <Character> & str_glyphs) {
     int len = 0;

@@ -61,6 +61,7 @@ struct CharIter {
             glm::vec2(w, h),
             nxt_txt_cursr
         };
+
     }
 
     void draw(glm::vec4 color) {
@@ -140,17 +141,7 @@ struct TextField {
         iter.init_texture_spec(field.pos, field.edges, scale);
     }
 
-    static std::u32string to32(const std::string& str) {
-        std::u32string out;
-        utf8::utf8to32(str.begin(), str.end(), std::back_inserter(out));
-        return out;
-    }
-
-    static std::string to8(const std::u32string& str) {
-        std::string out;
-        utf8::utf32to8(str.begin(), str.end(), std::back_inserter(out));
-        return out;
-    }
+  
 
     Character& text_glyph(int i) {
         return iter.chrs_glyph[i];
