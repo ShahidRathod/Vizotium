@@ -293,6 +293,12 @@ inline bool bound(float s,float v,float e) {
     return s < v && v < e;
 }
 
+constexpr float open_bound_relax = 1;
+
+inline bool open_bound_UI(float s, float v, float e) {
+    return s - open_bound_relax <= v && v <= e + open_bound_relax;
+}
+
 inline bool open_bound(float x) {
     return -0.5f <= x && x <= 0.5f;
 }
@@ -309,6 +315,19 @@ inline bool bound(
 ) {
     for (glm::length_t i = 0; i < L; ++i) {
         if (!bound(s[i], v[i], e[i]))
+            return false;
+    }
+    return true;
+}
+
+template<glm::length_t L, typename T, glm::qualifier Q>
+inline bool UIbound(
+    glm::vec<L, T, Q> s,
+    glm::vec<L, T, Q> v,
+    glm::vec<L, T, Q> e
+) {
+    for (glm::length_t i = 0; i < L; ++i) {
+        if (!open_bound_UI(s[i], v[i], e[i]))
             return false;
     }
     return true;

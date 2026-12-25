@@ -80,6 +80,9 @@
     <ClInclude Include="Layout.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="OptimizerPanel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="UIElements.h">
       <Filter>Header Files</Filter>
     </ClInclude>

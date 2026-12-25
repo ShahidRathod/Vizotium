@@ -16,19 +16,19 @@ struct CharIter {
     CharIter() {}
 
 
-    void init_texture_spec(glm::vec2 p, glm::vec2 e) {
+    void init_texture_spec(glm::vec2 p, glm::vec2 e, float fixed_scale = 0.f) {
         
         pos = p;
         edges = e;
 
         tpos = pos + edges / 10.f;
         tedge = edges - edges / 10.f;
-        scale = tedge.y / font_height;
+        scale = fixed_scale > 0.f ? fixed_scale : tedge.y / font_height;
 
         float rendr_len = render_length_x(chrs_glyph);
         float len = rendr_len * scale;
 
-        if (len > tedge.x) {
+        if (fixed_scale <= 0.f && len > tedge.x) {
             scale = tedge.x / rendr_len;
             len = rendr_len * scale;
         }
@@ -36,12 +36,12 @@ struct CharIter {
         tpos = pos + edges / 2.f - glm::vec2(len, font_height * scale / 2) / 2.f;
     }
 
-    CharIter(glm::vec2 pos, glm::vec2 edges, std::u32string& text) {
+    CharIter(glm::vec2 pos, glm::vec2 edges, std::u32string& text, float fixed_scale = 0.f) {
         
         for (auto& i : text)
             chrs_glyph.push_back(Characters[i]);
 
-        init_texture_spec(pos, edges);
+        init_texture_spec(pos, edges, fixed_scale);
     }
 
     void iterate_char(CharMetric& metric, int i) {
@@ -134,6 +134,10 @@ struct TextField {
     
     void init_render_spec() {
         iter.init_texture_spec(field.pos, field.edges);
+    }
+
+    void set_scale(float scale) {
+        iter.init_texture_spec(field.pos, field.edges, scale);
     }
 
     static std::u32string to32(const std::string& str) {

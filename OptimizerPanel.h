@@ -1,0 +1,564 @@
+#pragma once
+
+#include "UIElements.h"
+
+extern ColorSlider clr_select;
+
+struct OptimizerPanel : Interactable {
+
+    UiQuadData panel_span;
+    UIFrame frame;
+    TextInput name;
+
+    std::vector<Button> varibles;
+    std::vector <TextField> texts;
+    MathSymbols math_symbols;
+
+    static constexpr int nobuttons = 5;
+
+    static constexpr int color_btn = 0;
+    static constexpr int play = 1;
+    static constexpr int pause = 2;
+    static constexpr int reset = 3;
+    static constexpr int exit_btn = 4;
+    static constexpr float height = 40.f;
+    static constexpr float collaped_h = height;
+    static constexpr float width = nobuttons * height;
+    static constexpr float formula_level_height = 35.f;
+    static constexpr float formula_padding = 8.f;
+    static constexpr glm::vec4 formula_text_clr = glm::vec4(0.95f, 0.97f, 1.f, 1.f);
+
+    int btn_pressedno = 0;
+    int btn_pressed = false;
+
+
+    std::array <ImgButton, nobuttons> buttons;
+    bool expanded = false;
+    bool slider_open = false;
+    OptimizerType type;
+
+    bool measuring = false;
+    
+
+    void expand() {
+        expanded = true;
+        frame.set_active(true);
+        name.set_active(true);
+        math_symbols.set_active(true);
+    }
+
+    void collapse() {
+        expanded = false;
+        slider_action(false);
+        frame.set_active(false);
+        name.set_active(false);
+        math_symbols.set_active(false);
+        buttons[color_btn].button_toggle_on = false;
+    }
+
+    OptimizerPanel() = default;
+
+    OptimizerPanel(glm::vec2 pos, OptimizerType t);
+
+    void on_hover_enter() {
+        expand();
+    }
+
+    void exit() {
+        collapse();
+    }
+
+    bool contains_cursor() {
+        bool over_buttons = false;
+
+        for (auto& b : buttons) {
+            if (b.contains_cursor()) {
+                over_buttons = true;
+                break;
+            }
+        }
+
+        if (expanded) return
+            over_buttons ||
+            frame.contains_cursor() ||
+            name.contains_cursor() ||
+            (slider_open && clr_select.frame.contains_cursor());
+
+        return over_buttons;
+
+    }
+
+    void slider_action(bool on) {
+        if (on == slider_open) return;
+        slider_open = on;
+
+        clr_select.set_active(on);
+
+        float h = on ? -height : height;
+
+        if (on) {
+            clr_select.changePos(name.Pos());
+        }
+
+        translate_y(frame, h);
+        translate_y(name, h);
+        translate_texts({ 0.f, h });
+    }
+
+    void update_interaction() {
+
+        Interactable::update_interaction();
+        name.update_interaction();
+
+        for (auto& b : varibles) b.update_interaction();
+
+        btn_pressed = false;
+        if (uistate.click &&
+            buttons[color_btn].is_toggle_on() &&
+            !clr_select.contains_cursor()) {
+            buttons[color_btn].button_toggle_on = false;
+            slider_action(false);
+
+        }
+
+        for (int i = 0; i < nobuttons; i++) {
+            buttons[i].update_interaction();
+            if (clicked(buttons[i])) {
+                btn_pressed = true;
+                btn_pressedno = i;
+            }
+        }
+
+        if (btn_pressed) {
+            if (btn_pressedno == color_btn) {
+                slider_action(buttons[color_btn].is_toggle_on());
+            }
+        }
+
+        if (clr_select.sliding && buttons[color_btn].is_toggle_on()) {
+            glm::vec3 clr = clr_select.pick_color();
+            buttons[color_btn].img_color = glm::vec4(clr, 1);
+            dbg_iter(clr, 3);
+        }
+    }
+
+    void draw() {
+        name.draw();
+
+        for (auto& b : varibles) b.draw();
+        if (frame.is_active)
+            for (auto& t : texts) t.draw();
+        math_symbols.draw();
+        for (auto& b : buttons) b.draw();
+
+    }
+
+    void translate_texts(glm::vec2 t) {
+        for (auto& text : texts)
+            text.changePos(text.field.pos + t);
+
+        math_symbols.translate(t);
+    }
+
+    void translate_panel(glm::vec2 t) {
+        
+        translate(panel_span, t);
+        translate(frame, t);
+        translate(name, t);
+        for (auto& v : varibles)
+        {
+            translate(v, t);
+        }
+        translate_texts(t);
+
+        for (auto& b : buttons)
+        {
+            translate(b, t);
+        }
+    }
+
+
+    void pnltranslate_y(float y) {
+        translate_panel({ 0,y });
+
+    }
+
+    void Erase() {
+
+        frame.Erase();
+        name.Erase();
+
+        for (auto& v : varibles)
+        {
+            v.Erase();
+        }
+
+        for (auto& btn : buttons)
+        {
+            btn.Erase();
+        }
+
+        texts.clear();
+        math_symbols.clear();
+    }
+
+    static float formula_scale() {
+        return formula_level_height * 0.8f / font_height;
+    }
+
+    UiQuadData formula_rect(float x, float y, float w, float h) {
+        glm::vec2 pos = frame.Pos();
+        glm::vec2 edges = frame.Edges();
+        return UiQuadData{
+            pos + glm::vec2(x * edges.x, y * edges.y),
+            glm::vec2(w * edges.x, h * edges.y),
+            formula_text_clr
+        };
+    }
+
+    UiQuadData formula_level_rect(int level, float x = 0.04f, float w = 0.92f) {
+        if (measuring)
+            return formula_rect(x, 0.f, w, 1.f);
+
+        float h = formula_level_height / frame.Edges().y;
+        float y = 1.f - (level + 1) * h;
+        return formula_rect(x, y, w, h);
+    }
+
+    TextField make_formula_text(const UiQuadData& rect, std::u32string str) {
+        TextField text(rect, std::move(str), formula_text_clr);
+        text.set_scale(formula_scale());
+        return text;
+    }
+
+    int add_formula_text(const char32_t* str) {
+        int level = static_cast<int>(texts.size());
+        texts.push_back(make_formula_text(formula_level_rect(level), std::u32string(str)));
+        return level;
+    }
+
+    void build_formulas() {
+        switch (type) {
+        case OptimizerType::Plain:
+            build_plain_formula();
+            break;
+        case OptimizerType::Adam:
+            build_adam_formula();
+            break;
+        case OptimizerType::Rms:
+            build_rms_formula();
+            break;
+        case OptimizerType::AdaGrad:
+            build_adagrad_formula();
+            break;
+        case OptimizerType::Momentum:
+            build_momentum_formula();
+            break;
+        default:
+            break;
+        }
+    }
+
+    void build_plain_formula() {
+        add_formula_text(
+            UNI_THETA UNI_SUB_T UNI_SUB_PLUS UNI_SUB_1
+            U" = " UNI_THETA UNI_SUB_T
+            U" - " UNI_ETA UNI_NABLA U"L(" UNI_THETA UNI_SUB_T U")");
+    }
+
+    void build_adam_formula() {
+        add_formula_text(
+            U"g" UNI_SUB_T U" = " UNI_NABLA U"L(" UNI_THETA UNI_SUB_T U")");
+
+        add_formula_text(
+            U"m" UNI_SUB_T U" = " UNI_BETA UNI_SUB_1 U" m" UNI_SUB_T UNI_SUB_MINUS UNI_SUB_1
+            U" + (1 - " UNI_BETA UNI_SUB_1 U") g" UNI_SUB_T);
+
+        add_formula_text(
+            U"v" UNI_SUB_T U" = " UNI_BETA UNI_SUB_2 U" v" UNI_SUB_T UNI_SUB_MINUS UNI_SUB_1
+            U" + (1 - " UNI_BETA UNI_SUB_2 U") g" UNI_SUB_T UNI_SUPER_2);
+
+        // m_hat_t = m_t / (1 - beta_1^t)
+        {
+            int numr = add_formula_text(U"m = m");
+            math_symbols.subscript(texts[numr], 0, U't');
+            math_symbols.hat(texts[numr], 0);
+            math_symbols.subscript(texts[numr], 4, U't');
+            math_symbols.hat(texts[numr], 4);
+
+            int denom = add_formula_text(U"1-" UNI_BETA);
+            math_symbols.subscript(texts[denom], 2, U'1');
+            math_symbols.superscript(texts[denom], 2, U't');
+
+            math_symbols.divide(texts[numr], texts[denom], 4, 5);
+        }
+
+        // v_hat_t = v_t / (1 - beta_2^t)
+        {
+            int numr = add_formula_text(U"v = v");
+            math_symbols.subscript(texts[numr], 0, U't');
+            math_symbols.hat(texts[numr], 0);
+            math_symbols.subscript(texts[numr], 4, U't');
+            math_symbols.hat(texts[numr], 4);
+
+            int denom = add_formula_text(U"1-" UNI_BETA);
+            math_symbols.subscript(texts[denom], 2, U'2');
+            math_symbols.superscript(texts[denom], 2, U't');
+
+            math_symbols.divide(texts[numr], texts[denom], 4, 5);
+        }
+
+        // theta_{t+1} = theta_t - eta * m_hat_t / (sqrt(v_hat_t) + epsilon)
+        {
+            int numr = add_formula_text(
+                UNI_THETA UNI_SUB_T UNI_SUB_PLUS UNI_SUB_1
+                U" = " UNI_THETA UNI_SUB_T U" - " UNI_ETA U" m");
+            math_symbols.subscript(texts[numr], 14, U't');
+            math_symbols.hat(texts[numr], 14);
+
+            int denom = add_formula_text(U" v+" UNI_EPSILON);
+            math_symbols.subscript(texts[denom], 1, U't');
+            math_symbols.hat(texts[denom], 1);
+            math_symbols.sqrt(texts[denom], 1, 2);
+
+            math_symbols.divide(texts[numr], texts[denom], 14, 15);
+        }
+    }
+
+    void build_rms_formula() {
+        // g_t = nabla L(theta_t)
+        add_formula_text(
+            U"g" UNI_SUB_T U" = " UNI_NABLA U"L(" UNI_THETA UNI_SUB_T U")");
+
+        // v_t = beta v_{t-1} + (1 - beta) g_t^2
+        add_formula_text(
+            U"v" UNI_SUB_T U" = " UNI_BETA U" v" UNI_SUB_T UNI_SUB_MINUS UNI_SUB_1
+            U" + (1 - " UNI_BETA U") g" UNI_SUB_T UNI_SUPER_2);
+
+        // theta_{t+1} = theta_t - eta g_t / (sqrt(v_t) + epsilon)
+        {
+            int numr = add_formula_text(
+                UNI_THETA UNI_SUB_T UNI_SUB_PLUS UNI_SUB_1
+                U" = " UNI_THETA UNI_SUB_T U" - " UNI_ETA U" g" UNI_SUB_T);
+
+            int denom = add_formula_text(U" v+" UNI_EPSILON);
+            math_symbols.subscript(texts[denom], 1, U't');
+            math_symbols.sqrt(texts[denom], 1, 2);
+
+            math_symbols.divide(texts[numr], texts[denom], 12, 16);
+        }
+    }
+
+    void build_adagrad_formula() {
+        // g_t = nabla L(theta_t)
+        add_formula_text(
+            U"g" UNI_SUB_T U" = " UNI_NABLA U"L(" UNI_THETA UNI_SUB_T U")");
+
+        // G_t = G_{t-1} + g_t^2
+        add_formula_text(
+            U"G" UNI_SUB_T U" = G" UNI_SUB_T UNI_SUB_MINUS UNI_SUB_1
+            U" + g" UNI_SUB_T UNI_SUPER_2);
+
+        // theta_{t+1} = theta_t - eta g_t / (sqrt(G_t) + epsilon)
+        {
+            int numr = add_formula_text(
+                UNI_THETA UNI_SUB_T UNI_SUB_PLUS UNI_SUB_1
+                U" = " UNI_THETA UNI_SUB_T U" - " UNI_ETA U" g" UNI_SUB_T);
+
+            int denom = add_formula_text(U" G+" UNI_EPSILON);
+            math_symbols.subscript(texts[denom], 1, U't');
+            math_symbols.sqrt(texts[denom], 1, 2);
+
+            math_symbols.divide(texts[numr], texts[denom], 12, 16);
+        }
+    }
+
+    void build_momentum_formula() {
+        // g_t = nabla L(theta_t)
+        add_formula_text(
+            U"g" UNI_SUB_T U" = " UNI_NABLA U"L(" UNI_THETA UNI_SUB_T U")");
+
+        // v_t = beta v_{t-1} + g_t
+        add_formula_text(
+            U"v" UNI_SUB_T U" = " UNI_BETA U" v" UNI_SUB_T UNI_SUB_MINUS UNI_SUB_1
+            U" + g" UNI_SUB_T);
+
+        // theta_{t+1} = theta_t - eta v_t
+        add_formula_text(
+            UNI_THETA UNI_SUB_T UNI_SUB_PLUS UNI_SUB_1
+            U" = " UNI_THETA UNI_SUB_T U" - " UNI_ETA U" v" UNI_SUB_T);
+    }
+
+};
+
+inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
+    type = t;
+
+    measuring = true;
+    frame = UIFrame{ UiQuadData{ pos, glm::vec2{ 1.f }, button_clr } };
+
+    build_formulas();
+
+    float content_width = 0.f;
+    for (auto& text : texts) {
+        UiQuadData span = text.iter.text_span();
+        content_width = std::max(content_width, span.edges.x);
+
+        float ratio = text.field.edges.x;
+        if (ratio > 0.f && ratio <= 1.f)
+            content_width = std::max(content_width, span.edges.x / ratio);
+    }
+
+    int levels = std::max<int>(1, texts.size());
+
+    texts.clear();
+    math_symbols.clear();
+
+    measuring = false;
+
+    float frame_w = content_width + 2.f * formula_padding;
+    float frame_h = levels * formula_level_height;
+
+    glm::vec2 button_edges{ nobuttons * height, height };
+
+    panel_span = {
+        glm::vec2{ pos.x, pos.y - frame_h - height },
+        glm::vec2{ width, frame_h + 2.f * height },
+        button_clr
+    };
+
+    Layout base_layout{
+        Ratio{ 1 },
+        Ratio{ frame_h, height, height },
+        panel_span
+    };
+
+
+    frame.changeEdges({ frame_w, frame_h });
+    base_layout.iterate_apply_pos(frame);
+
+    name = TextInput(
+        base_layout.iterate(),
+        give_optimizer_string(type));
+
+    glm::vec2 name_frame_shift{ button_edges.x, height };
+    translate(name, name_frame_shift);
+    translate(frame, name_frame_shift);
+
+    build_formulas();
+
+    UiQuadData button_row = base_layout.iterate();
+    button_row.edges = button_edges;
+
+    Layout panel_layout{
+        Ratio{ 1 } * nobuttons,
+        Ratio{ 1 },
+        button_row
+    };
+
+    auto make_button = [&](std::string name) {
+        return ImgButton{ panel_layout.iterate(),
+            R"(button textures\)" + name + ".png" };
+
+    };
+
+    buttons[color_btn] = make_button("color icon");
+    buttons[play] = make_button("play");
+    buttons[pause] = make_button("pause");
+    buttons[reset] = make_button("reset");
+    buttons[exit_btn] = make_button("exit");
+    buttons[color_btn].is_toggle = true;
+
+    collapse();
+}
+
+
+struct DropDown : Interactable {
+    std::vector <OptimizerPanel> panels;
+    Button add_btn;
+    glm::vec2 pos;
+
+    DropDown(glm::vec2 pos) {
+        this->pos = pos;
+
+        glm::vec2 edges = { OptimizerPanel::width, OptimizerPanel::collaped_h };
+        add_btn = Button{ UiQuadData{ pos, edges, button_clr }, "+" };
+    }
+
+
+    void shift_panel(int i, float dis) {
+        panels[i].pnltranslate_y(dis);
+    }
+
+    void shift_panels(int st, int end, float dis) {
+        for (int i = st;i < end;i++) shift_panel(i, dis);
+    }
+
+    void remove_panel(int pno) {
+
+
+        float dis = 3 * add_btn.Edges().y / 2;
+        OptimizerPanel& p = panels[pno];
+        int p_sz = panels.size();
+
+        p.collapse();
+        p.Erase();
+        say(exit pressed);
+
+        dis = 3 * add_btn.Edges().y / 2;
+        translate_y(add_btn, dis);
+
+        if (pno < p_sz - 1) shift_panels(pno + 1, p_sz, dis);
+
+        for (int i = pno + 1;i < p_sz;i++) {
+
+            panels[i - 1] = std::move(panels[i]);
+        }
+
+        panels.resize(p_sz - 1);
+    }
+
+
+    void update_interaction() {
+        add_btn.update_interaction();
+
+
+        if (clicked(add_btn)) {
+            float offset = add_btn.Edges().y;
+            float gap = offset / 2;
+
+
+            int sz = static_cast<int>(OptimizerType::COUNT);
+            auto type = static_cast<OptimizerType> (panels.size() % sz);
+            panels.emplace_back(add_btn.Pos(), type);
+            translate_y(add_btn, -(offset + gap));
+        }
+
+        for (int i = 0; i < panels.size(); i++) {
+            auto& p = panels[i];
+
+            p.update_interaction();
+
+            float dis = 0;
+            if (p.btn_pressed) {
+                switch (p.btn_pressedno) {
+
+                case OptimizerPanel::exit_btn:
+                    remove_panel(i);
+                    break;
+
+                default:
+                    break;
+                }
+            }
+        }
+    }
+
+    void Erase() {
+        add_btn.Erase();
+
+        for (auto& p : panels)
+            p.Erase();
+
+    }
+};

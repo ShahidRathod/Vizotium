@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "UIElements.h"
+#include "OptimizerPanel.h"
 
 std::vector<Button> buttons;
 std::vector<Slider> sliders;
@@ -51,12 +52,15 @@ void UI_setup() {
         }, "Mouse Here");
       */
 
-   /* sliders.emplace_back(
+
+    sliders.emplace_back(
         "x",
         glm::vec2{ 600, 300 },
         300
     );
-    */
+    
+
+    //sliders[0].ChangePos({ 0,0 });
     optimizer_panels.emplace_back(
         glm::vec2{ 200, 100 },
         OptimizerType::Plain
@@ -101,8 +105,8 @@ void UI_setup() {
     UiBorder(res.pos, res.edges, 2);
     */
 
-    /*clr_select = ColorSlider{UiQuadData{{400,400},{250,30},glm::vec4(0)}};*/
-
+    clr_select = ColorSlider{UiQuadData{{400,400},{250,30},glm::vec4(0)}};
+    clr_select.changePos({ 0,0 });
     /*input = TextInput(UiQuadData{{0, 0},{300, 50}, button_clr}, "text");*/
 
     input.changeText(UNI_SQRT "g" UNI_HAT UNI_HLINE UNI_HLINE UNI_SUB_T UNI_SUM);
@@ -115,7 +119,7 @@ void UI_setup() {
 void render_ui() {
    
 
-   /** clr_select.draw();*/
+    clr_select.draw();
 
 
     draw_widgets();
@@ -123,14 +127,13 @@ void render_ui() {
     for (auto& t : logo_texts)
         t.draw();
 
-    draw_math_symbls();
     for (auto& b : buttons) {
         b.draw();
     }
 
-   /* for (auto& s : sliders) {
+    for (auto& s : sliders) {
         s.draw();
-    }*/
+    }
 
     for (auto& p : optimizer_panels) {
         p.draw();

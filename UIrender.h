@@ -12,7 +12,7 @@ struct UiQuadData {
     glm::vec4 color = VEC(0, 4);
 
     bool contains_cursor() {
-        return bound(pos, uistate.mouse_pos, pos + edges);
+        return UIbound(pos, uistate.mouse_pos, pos + edges);
     }
 
 
@@ -51,23 +51,21 @@ struct UiQuad {
 
     }
 
-    void disable() {
-        if (is_active) {
+    void set_active(bool v) {
+        if (v == is_active) return;
+
+        if (v) {
+            is_active = true; // Data()'s return& depends on is_active
+            Data() = data_cpy;
+        }
+        else {
             data_cpy = Data();
             Data() = {
                glm::vec2(0),
-               glm::vec2(0), //postion and edges and color collapsed to zero 
+               glm::vec2(0), //postion and edges and color collapsed to zero
                glm::vec4(0) };
 
             is_active = false;
-           
-        }
-    }
-
-    void enable() {
-        if (!is_active) {
-            is_active = true; // Data()'s return& depends on is_active 
-            Data() = data_cpy;
         }
     }
 
@@ -120,7 +118,7 @@ struct UiQuad {
     void Erase() {
         if (indx <= 0) return;
 
-        enable();
+        set_active(true);
         Data() = {};
         free_widgets.push_back(indx);
         indx = -1;
@@ -128,12 +126,6 @@ struct UiQuad {
 
 
     virtual void draw() {};
-
-   /* ~UiQuad() {
-       /* enable();
-        Data() = {};
-        
-    }*/
 
 };
 
@@ -185,19 +177,10 @@ struct UiBorder {
         init_sides();
     }
 
-    void disable() {
-        
+    void set_active(bool v) {
         for (int i = 0; i < 4; i++)
         {
-            sides[i].disable();
-        }
-    }
-
-    void enable() {
-
-        for (int i = 0; i < 4; i++)
-        {
-            sides[i].enable();
+            sides[i].set_active(v);
         }
     }
 
@@ -226,7 +209,14 @@ struct UiBorder {
 
 template <typename T>
 bool clicked(T& elem) {
-    return elem.contains_cursor() && uistate.click;
+    
+    if (elem.contains_cursor() && uistate.click) {
+        uistate.click = 0;
+        return true;
+    }
+
+    return false;
+
 }
 
 template< typename T>

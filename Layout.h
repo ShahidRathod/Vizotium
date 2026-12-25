@@ -72,12 +72,17 @@ struct Layout {
     int h_sz, v_sz, currnt_indx = 0;
     bool first_iter = true;
 
-
+    
     void reset() {
         first_iter = true;
         currnt_quad.pos = parent_quad.pos;
         currnt_indx = 0;
     }
+
+    void reset_pos(glm::vec2 pos) {
+        parent_quad.pos = pos;
+        reset();
+    };
 
     Layout(Ratio h, Ratio v, UiQuadData p_quad) :
         hori(h),
@@ -125,7 +130,18 @@ struct Layout {
         reset();
     }
 
-   
+    void operator=(const Layout& other){
+
+        verti.values = std::move(other.verti.values);
+        hori.values = std::move(other.hori.values);
+        h_sz = hori.values.size();
+        v_sz = verti.values.size();
+
+        currnt_quad = other.currnt_quad;
+        parent_quad = other.parent_quad;
+
+        reset();
+    }
 
     UiQuadData iterate() {
 
@@ -182,4 +198,17 @@ struct Layout {
         elem.changeColor(data.color);
     }
 
+
+    template<typename T>
+    void iterate_apply_pos(T& elem) {
+        elem.changePos(iterate().pos);
+    }
+
+    template<typename T,typename... Args>
+    void iterate_apply_pos(T& elem,Args&... args) {
+        iterate_apply_pos(elem);
+        iterate_apply_pos(args...);
+    }
 };
+
+

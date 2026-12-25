@@ -149,7 +149,7 @@ struct Button : Interactable, Label {
     Button() {}
 
     bool contains_cursor() {
-        return Label::contains_cursor() || button_toggle_on;
+        return Label::contains_cursor();
     }
 
     template<typename... Args>
@@ -173,10 +173,6 @@ struct Button : Interactable, Label {
     void on_click() {
         if (is_toggle) button_toggle_on ^= 1;
     }
-    
-    void out_click() {
-        button_toggle_on = 0;
-    }
 
     bool is_toggle_on() {
         return is_toggle && button_toggle_on;
@@ -189,6 +185,8 @@ struct ImgButton : Button {
 
     GLuint tex;
     int width, height, channels;
+
+    glm::vec4 img_color = glm::vec4(1);
 
     ImgButton() {}
 
@@ -221,7 +219,7 @@ struct ImgButton : Button {
     void draw() {
         if (is_active) {    
             initiate_texture_program( 0);
-            uplaod_text_color(glm::vec4{ 1 }); 
+            uplaod_text_color(img_color); 
             // color of button texture is full white 
             draw_texture(Pos(), Edges(), tex);
         }
@@ -729,6 +727,15 @@ struct ColorSlider : Track {
             GL_RGB);
 
         update_thumb_clr();
+        set_active(false);
+    }
+
+    bool contains_cursor() override {
+        if (!frame.is_active) {
+            sliding = false;
+            return false;
+        }
+        return Track::contains_cursor();
     }
 
     void on_interaction() {
@@ -758,312 +765,10 @@ struct ColorSlider : Track {
     }
 
     void set_active(bool v) {
+        panel_on = v;
         Track::set_active(v);
         frame.set_active(v);
     }
 };
 
-extern ColorSlider clr_select;
-
-struct OptimizerPanel : Interactable {
-    UiQuadData panel_span;
-    UIFrame frame;
-    TextInput name;
-    std::vector<Button> varibles;
-    std::vector <TextField> texts;
-
-    static constexpr int nobuttons = 5;
-
-    static constexpr int color_btn = 0;
-    static constexpr int play = 1;
-    static constexpr int pause = 2;
-    static constexpr int reset = 3;
-    static constexpr int exit_btn = 4;
-    static constexpr float height = 40.f;
-    static constexpr float collaped_h = height;
-    static constexpr float width = nobuttons * height;
-
-    int btn_pressedno = 0;
-    int btn_pressed = false;
-
-
-    std::array <ImgButton, nobuttons> buttons;
-    bool expanded = false;
-    OptimizerType type;
-    
-
-    void expand() {
-        expanded = true;
-        frame.set_active(true);
-        name.set_active(true);
-    }
-
-    void collapse() {
-        expanded = false;
-        frame.set_active(false);
-        name.set_active(false);
-        buttons[color_btn].button_toggle_on = false;
-    }
-
-    OptimizerPanel() = default;
-
-    OptimizerPanel(glm::vec2 pos, OptimizerType t) {
-
-        pos.y -= height * 3;
-        type = t;
-
-        glm::vec2 span_edge(nobuttons  * height, 4 * height);
-
-        panel_span = { pos,span_edge,button_clr };
-
-        Layout base_layout {
-            Ratio{ 1 },
-            Ratio{ 2 ,1,1 },
-            panel_span
-        };
-
-        frame = UIFrame{ base_layout.iterate()};
-
-        name = TextInput(
-            base_layout.iterate(),
-            give_optimizer_string(type));
-
-        glm::vec2 name_frame_shift = glm::vec2(nobuttons * height, height);
-        
-        translate(name, name_frame_shift);
-        translate(frame, name_frame_shift);
-
-        Layout panel_layout{
-           Ratio{ 1 } * nobuttons,
-           Ratio{ 1 },
-           base_layout.iterate()
-        };
-
-        auto make_button = [&](std::string name) {
-            return  ImgButton{ panel_layout.iterate(),
-                R"(button textures\)" + name + ".png" };
-
-            };
-
-        buttons[color_btn] = make_button("color icon");
-        buttons[play] = make_button("play");
-        buttons[pause] = make_button("pause");
-        buttons[reset] = make_button("reset");
-        buttons[exit_btn] = make_button("exit");
-        buttons[color_btn].is_toggle = true;
-
-        collapse();
-
-    }
-
-    void on_hover_enter() {
-        expand();
-    }
-
-    void exit() {
-
-        slider_action(false);
-        collapse();
-    }
-
-    bool contains_cursor() {
-        bool over_buttons = false;
-
-        for (auto& b : buttons) {
-            if (b.contains_cursor()) {
-                over_buttons = true;
-                break;
-            }
-        }
-
-        if (expanded) return
-            over_buttons ||
-            frame.contains_cursor() ||
-            name.contains_cursor() ||
-            (buttons[color_btn].is_toggle_on());
-
-        return over_buttons;
-
-    }
-
-    void slider_action(bool on) {
-
-        clr_select.set_active(on);
-
-        float h = -(2 * on - 1) * height;
-        
-        if (on) {
-            clr_select.changePos(name.Pos());
-        }
-
-        translate_y(frame, h);
-        translate_y(name, h);
-        
-    }
-
-    void update_interaction() {
-
-        Interactable::update_interaction();
-        name.update_interaction();
-
-        for (auto& b : varibles) b.update_interaction();
-
-        btn_pressed = false;
-        for (int i = 0; i < nobuttons; i++) {
-            buttons[i].update_interaction();
-            if (clicked(buttons[i])) {
-                btn_pressed = true;
-                btn_pressedno = i;
-            }
-        }
-
-
-        if (clicked(clr_select.track)) {
-            buttons[color_btn].button_toggle_on = true;
-        }
-
-        if (btn_pressed) {
-            if (btn_pressedno == color_btn) {
-                slider_action(buttons[color_btn].is_toggle_on());
-            }
-        }
-        
-    }
-
-    void draw() {
-        name.draw();
-
-        for (auto& b : varibles) b.draw();
-        for (auto& t : texts) t.draw();
-        for (auto& b : buttons) b.draw();
-
-    }
-
-
-    void translate_panel(glm::vec2 t) {
-        
-        translate(panel_span, t);
-        translate(frame, t);
-        translate(name, t);
-        for (auto& v : varibles)
-        {
-            translate(v, t);
-        }
-
-        for (auto& b : buttons)
-        {
-            translate(b, t);
-        }
-    }
-
-
-    void pnltranslate_y(float y) {
-        translate_panel({ 0,y });
-
-    }
-
-    void Erase() {
-
-        frame.Erase();
-        name.Erase();
-
-        for (auto& v : varibles)
-        {
-            v.Erase();
-        }
-
-        for (auto& btn : buttons)
-        {
-            btn.Erase();
-        }
-    }
-
-};
-
-
-
-struct DropDown : Interactable {
-    std::vector <OptimizerPanel> panels;
-    Button add_btn;
-    glm::vec2 pos;
-
-    DropDown(glm::vec2 pos) {
-        this->pos = pos;
-
-        glm::vec2 edges = { OptimizerPanel::width, OptimizerPanel::collaped_h };
-        add_btn = Button{ UiQuadData{ pos, edges, button_clr }, "+" };
-    }
-
-
-    void shift_panel(int i, float dis) {
-        panels[i].pnltranslate_y(dis);
-    }
-
-    void shift_panels(int st, int end, float dis) {
-        for (int i = st;i < end;i++) shift_panel(i, dis);
-    }
-
-    void remove_panel(int pno) {
-
-
-        float dis = 3 * add_btn.Edges().y / 2;
-        OptimizerPanel& p = panels[pno];
-        int p_sz = panels.size();
-
-        p.Erase();
-        say(exit pressed);
-
-        dis = 3 * add_btn.Edges().y / 2;
-        translate_y(add_btn, dis);
-
-        if (pno < p_sz - 1) shift_panels(pno + 1, p_sz, dis);
-
-        for (int i = pno + 1;i < p_sz;i++) {
-
-            panels[i - 1] = std::move(panels[i]);
-        }
-
-        panels.resize(p_sz - 1);
-    }
-
-
-    void update_interaction() {
-        add_btn.update_interaction();
-
-        if (clicked(add_btn)) {
-            float offset = add_btn.Edges().y;
-            float gap = offset / 2;
-
-            panels.emplace_back(add_btn.Pos() , OptimizerType::Plain);
-            translate_y(add_btn, -(offset + gap));
-        }
-
-        for (int i = 0; i < panels.size(); i++) {
-            auto& p = panels[i];
-
-            p.update_interaction();
-
-            float dis = 0;
-            if (p.btn_pressed) {
-                switch (p.btn_pressedno) {
-
-                case OptimizerPanel::exit_btn:
-                    remove_panel(i);
-                    break;
-
-                default:
-                    break;
-                }
-            }
-        }
-    }
-
-    void Erase() {
-        add_btn.Erase();
-
-        for (auto& p : panels)
-            p.Erase();
-
-    }
-};
 
