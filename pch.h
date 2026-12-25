@@ -82,3 +82,12 @@ inline std::string give_optimizer_string(OptimizerType type) {
 	}
 	return "";
 }
+
+inline std::string give_optimizer_string(int t) {
+	return give_optimizer_string(static_cast<OptimizerType>(t));
+}
+
+inline constexpr int no_optimizer_types() {
+	return static_cast<int>(OptimizerType::COUNT);
+}
+
