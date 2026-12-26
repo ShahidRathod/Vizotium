@@ -207,7 +207,7 @@ void process_input(GLFWwindow* win, Camera& cam) {
 int frame_count = 0;
 int main() {
 
-
+    
     if (optim_added)  frame_count++;
     ShaderReader<shader_file_sz, max_tags> shader_reader("shaders.h");
 
@@ -238,6 +238,8 @@ int main() {
     inp = true;
     cam_moving = true;
     int x = 0;
+
+    ui_mode = true;
 
     while (!glfwWindowShouldClose(window))
     {

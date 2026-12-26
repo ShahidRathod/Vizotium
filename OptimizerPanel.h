@@ -12,7 +12,7 @@ constexpr float pnl_btn_height = 40.f;
 
 std::array<Button, nooption> options;
 std::array <std::string, nooption> options_txt;
-
+std::array <OptimizerType, nooption> options_type;
 
 TextInput option_select;
 
@@ -32,6 +32,7 @@ Ratio option_buttons_ratio(OptimizerType type) {
 
         if (t != type) {
             
+            options_type[k] = t;
             options_txt[k] = give_optimizer_string(t);
             dbg(options_txt[k]);
             lens[k] = scale * (float)render_length_x(options_txt[k]);
@@ -181,6 +182,9 @@ struct OptimizerPanel : Interactable {
 
     bool measuring = false;
     
+
+    glm::vec2 pos;
+
     void pop_options() {
 
     }
@@ -551,6 +555,7 @@ struct OptimizerPanel : Interactable {
 };
 
 inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
+    this->pos = pos;
     type = t;
 
     measuring = true;
@@ -657,6 +662,7 @@ struct DropDown : Interactable {
         for (int i = st;i < end;i++) shift_panel(i, dis);
     }
 
+
     void remove_panel(int pno) {
 
 
@@ -720,8 +726,19 @@ struct DropDown : Interactable {
         int active_panel;
         if (contains_cursor_all(options,selected) && uistate.click) {
             contains_cursor_all(panels,active_panel);
-            dbg(to8(options[selected].text32), active_panel);
+
+            
+            //std::string str = give_optimizer_string(options_type[selected]);
+            //dbg(str);
+
+            OptimizerPanel& active_pnl = panels[active_panel];
+            glm::vec2 pos = active_pnl.pos;
+            active_pnl.Erase();
+
+            active_pnl = OptimizerPanel{ pos,options_type[selected] };
+            active_pnl.expand();
         }
+
     }
 
     void Erase() {
