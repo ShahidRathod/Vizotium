@@ -61,11 +61,11 @@ void UI_setup() {
     
 
     //sliders[0].ChangePos({ 0,0 });
-    optimizer_panels.emplace_back(
+   /* optimizer_panels.emplace_back(
         glm::vec2{ 200, 100 },
         OptimizerType::Plain
     );
-
+*/
     dropdown = std::make_unique<DropDown>(glm::vec2{ 20.f, winheight - 60.f });
 
   
@@ -111,6 +111,9 @@ void UI_setup() {
 
     input.changeText(UNI_SQRT "g" UNI_HAT UNI_HLINE UNI_HLINE UNI_SUB_T UNI_SUM);
     input.draw();
+
+
+    setup_options();
     
 }
 
@@ -135,16 +138,18 @@ void render_ui() {
         s.draw();
     }
 
-    for (auto& p : optimizer_panels) {
+  /*  for (auto& p : optimizer_panels) {
         p.draw();
-    }
+    }*/
 
     if (dropdown) {
         dropdown->add_btn.draw();
         for (auto& p : dropdown->panels)
             p.draw();
     }
+    
 
+    draw(options);
     //input.draw();
 
 }
@@ -156,6 +161,7 @@ void update_ui() {
     dbg_iter_multi((float*)&button_data, 4, 2);
     */
 
+    //set_active_all(options, true);
     for (auto& b : buttons) {
         b.update_interaction();
     }
@@ -166,7 +172,7 @@ void update_ui() {
         s.update_interaction();
     }
 
-    for (auto& p : optimizer_panels) {
+    /*for (auto& p : optimizer_panels) {
 
         p.update_interaction();
 
@@ -178,7 +184,7 @@ void update_ui() {
             dbg_iter(p.buttons[i].border_off_clr, 4);
             dbg_iter(p.buttons[i].border_on_clr, 4);
             */
-            UiQuadData data = p.buttons[i].Data();
+            /*UiQuadData data = p.buttons[i].Data();
 
             //dbg_iter(data.color, 4);
             for (int k = 0; k < 4; k++)
@@ -189,10 +195,10 @@ void update_ui() {
             }
 
         }
-
+        */
         //say(\n\n);
 
-    }
+    
 
     input.update_interaction();
     clr_select.update_interaction();
@@ -200,5 +206,7 @@ void update_ui() {
     if (dropdown) {
         dropdown->update_interaction();
     }
+
+    update_interaction(options);
 
 }

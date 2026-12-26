@@ -51,6 +51,7 @@ struct UiQuad {
 
     }
 
+   
     void set_active(bool v) {
         if (v == is_active) return;
 
@@ -67,6 +68,7 @@ struct UiQuad {
 
             is_active = false;
         }
+
     }
 
     void alloc_widget(UiQuadData recb) {
@@ -234,13 +236,50 @@ void translate_y(T& elem, float y) {
     translate(elem, glm::vec2{ 0,y });
 }
 
-template <typename T,int N>
-void set_active(std::array<T,N> elems,bool a) {
+
+
+template< typename T,int N>
+void set_active_all(std::array<T,N>& elems,bool a) {
     for (auto& e : elems)
     {
-        elems.set_active(a);
+        e.set_active(a);
     }
 }
+
+template< typename T, int N>
+void draw(std::array<T, N>& elems) {
+    for (auto& e : elems)
+    {
+        e.draw();
+    }
+}
+
+template< typename T, int N>
+void update_interaction(std::array<T, N>& elems) {
+    for (auto& e : elems)
+    {
+        e.update_interaction();
+    }
+}
+
+
+
+
+template<typename T>
+static bool contains_cursor_all(T& elems, int& indx) {
+    for (int i = 0; i < elems.size(); i++)
+    {
+        if (elems[i].contains_cursor()) {
+            indx = i;
+            return true;
+        }
+    }
+
+    return false;
+}
+
+
+
 
 // Draws a colored box and its four border sides. Text lives in a separate
 // TextField, so a frame can exist without any text.

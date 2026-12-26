@@ -66,7 +66,6 @@ struct Label : UIFrame, TextField {
     void changePos(glm::vec2 pos) {
 
         UIFrame::changePos(pos);
-
         TextField::changePos(pos);
     }
 
@@ -79,6 +78,11 @@ struct Label : UIFrame, TextField {
         UIFrame::Erase();
     }
 
+    void set_active(bool a) {
+        UIFrame::set_active(a);
+        TextField::set_active(a);
+    }
+
 };
 
 
@@ -86,7 +90,7 @@ struct Interactable {
 
     bool was_cursr_in = false;
     bool is_cursr_in = false;
-   
+
 
     virtual void on_interaction() {}
     virtual void on_click() {}
@@ -95,6 +99,7 @@ struct Interactable {
     virtual void on_hover_enter() {}
     virtual void exit() {}
     virtual void out_click() {}
+   
 
     void update_interaction() {
 
@@ -239,13 +244,13 @@ struct TextInput : Button {
     std::u32string prev_text;
     inline static int backspace_delay = 50;
    
-    bool has_changed = false;
+    bool inp_txt_changed = false;
 
     TextInput() {}
 
     void revert() {
         changeText(prev_text);
-        has_changed = false;
+        inp_txt_changed = false;
     }
 
     TextInput(std::string text) {
@@ -267,7 +272,7 @@ struct TextInput : Button {
 
     void exit_input() {
         taking_input = false;
-        has_changed = true;
+        inp_txt_changed = true;
         if (is_cursr_in)
             on_hover_enter();
         else
@@ -283,8 +288,13 @@ struct TextInput : Button {
 
     void on_click() {
         if (taking_input) return;
-        Button::on_hover_enter();
-        enter_input();
+        if (Button::contains_cursor()) { 
+            // TextInput's contains cursr is overloaded
+            // in Option selector we want to take input
+            // when we clicked in TextInput's frame 
+            Button::on_hover_enter();
+            enter_input();
+        }
         //dbg(taking_input);
     }
 
@@ -297,7 +307,7 @@ struct TextInput : Button {
 
 
     void update_interaction() {
-        has_changed = false;
+        inp_txt_changed = false;
 
         Button::update_interaction();
 
@@ -409,7 +419,7 @@ struct NumInputs : TextInput {
     
     void update_interaction() {
         TextInput::update_interaction();
-        if (has_changed) change_value(to8(text32));
+        if (inp_txt_changed) change_value(to8(text32));
     }
 
 
@@ -594,10 +604,10 @@ struct Slider : Interactable {
             NumInputs& small,
             NumInputs& large, bool condi = true) {
 
-                if ((small.has_changed || large.has_changed)
+                if ((small.inp_txt_changed || large.inp_txt_changed)
                     && small.value >= large.value && condi) {
 
-                    (small.has_changed ? small : large).revert();
+                    (small.inp_txt_changed ? small : large).revert();
                 }
             };
 
@@ -612,9 +622,9 @@ struct Slider : Interactable {
         bound_check(min_l, val_l, val_l.value != min_l.value);
 
 
-        if (min_l.has_changed ||
-            max_l.has_changed ||
-            val_l.has_changed) {
+        if (min_l.inp_txt_changed ||
+            max_l.inp_txt_changed ||
+            val_l.inp_txt_changed) {
             
             //dbg(min_l.has_changed,
                 //max_l.has_changed,
@@ -740,7 +750,6 @@ struct ColorSlider : Track {
 
     void on_interaction() {
         Track::on_interaction();
-
         if (sliding) {
             update_thumb_clr();
         }

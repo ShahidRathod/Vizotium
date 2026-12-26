@@ -6,17 +6,42 @@ extern ColorSlider clr_select;
 
 
 
+constexpr int nooption = no_optimizer_types() - 1;
+constexpr float pnl_btn_height = 40.f;
 
-Ratio option_buttons_ratio(OptimizerType t) {
-    std::vector<float> lens(no_optimizer_types());
 
-    for (auto& i : lens)
+std::array<Button, nooption> options;
+std::array <std::string, nooption> options_txt;
+
+
+TextInput option_select;
+
+
+
+Ratio option_buttons_ratio(OptimizerType type) {
+    
+    
+    std::vector<float> lens(nooption);
+
+    float scale = font_height / pnl_btn_height;
+
+    int k = 0;
+    for (size_t i = 0; i < no_optimizer_types(); i++)
     {
         auto t = static_cast<OptimizerType>(i);
-        i = (float)render_length_x(give_optimizer_string(t));
-    }
 
-    std::swap(lens[0], lens[static_cast<int>(t)]);
+        if (t != type) {
+            
+            options_txt[k] = give_optimizer_string(t);
+            dbg(options_txt[k]);
+            lens[k] = scale * (float)render_length_x(options_txt[k]);
+            k++;
+        }
+    }
+   
+
+
+    //std::swap(lens[0], lens[static_cast<int>(t)]);
     return Ratio{ std::move(lens) };
 
 
@@ -24,33 +49,29 @@ Ratio option_buttons_ratio(OptimizerType t) {
 
 
 
-constexpr int nooption = static_cast<int>(OptimizerType::COUNT);
-constexpr float pnl_btn_height = 40.f;
-
-std::array<Button, nooption> options;
 
 Layout options_layout(int i, glm::vec2 pos) {
 
-    Ratio ratio = option_buttons_ratio(OptimizerType::Plain);
-    float scale = font_height / pnl_btn_height;
-
+    Ratio ratio = option_buttons_ratio(static_cast<OptimizerType>(i));
     return   Layout(
         ratio,
         Ratio{ 1 },
-        UiQuadData{ pos,{ ratio.sum() * scale ,pnl_btn_height },button_clr });
+        UiQuadData{ pos,{ ratio.sum() / 1.5  ,pnl_btn_height },button_clr });
 
 }
 
-void setup_options(OptimizerType t) {
 
-    Layout layout = options_layout(static_cast<int>(t), { 0,0 });
+void setup_options() {
 
-    for (int i = 0;i < no_optimizer_types();i++) {
+    Layout layout = options_layout(
+        static_cast<int>(OptimizerType::Plain),
+        { 0,0 });
 
-        options[i] = Button(layout.iterate(), to32(give_optimizer_string(i)));
+    for (int i = 0;i < nooption;i++) {
+        options[i] = Button(layout.iterate(), options_txt[i]);
     }
 
-    set_active(options, false);
+    set_active_all(options, false);
 
 }
 
@@ -58,16 +79,73 @@ void setup_options(OptimizerType t) {
 
 void update_option(OptimizerType t,glm::vec2 pos) {
 
+    set_active_all(options, true);
+
     Layout layout = options_layout(static_cast<int>(t), pos);
 
-    for (int i = 0;i < no_optimizer_types();i++) {
+    for (int i = 0;i < nooption;i++) {
         layout.interate_n_apply(options[i]);
+        options[i].changeText(options_txt[i]);
     }
     
-    set_active(options, true);
-
 
 }
+
+struct OptionSelector : TextInput {
+
+    OptimizerType type;
+    template<typename... Args>
+    OptionSelector(Args... args) : TextInput(args...) {
+
+    }
+
+    void on_hover_enter() {
+
+        if (!taking_input) TextInput::on_hover_enter();
+        glm::vec2 pos = Pos();
+        pos.x += Edges().x;
+        update_option(type, pos);
+
+    }
+
+    void out_click() {
+        if (taking_input) {
+            Button::exit();
+            exit_input();
+        }
+    }
+
+    void exit() {
+        TextInput::exit();
+        set_active_all(options, false);
+    }
+
+    bool contains_cursor() {
+
+        if (!is_active) return false;
+        int indx;
+
+        bool optins = contains_cursor_all(options, indx);
+        bool inp = TextInput::contains_cursor();
+        //dbg(optins, inp);
+        return optins || inp;
+    }
+
+
+    void update_interaction() {
+
+        TextInput::update_interaction();
+        int indx;
+
+        if (is_active && 
+            contains_cursor_all(options, indx) && 
+            uistate.click) {
+
+            changeText(options[indx].text32);
+        }
+
+    }
+};
 
 struct OptimizerPanel : Interactable {
 
@@ -91,7 +169,7 @@ struct OptimizerPanel : Interactable {
 
     UiQuadData panel_span;
     UIFrame frame;
-    TextInput name;
+    OptionSelector name;
     std::vector<Button> varibles;
     std::vector <TextField> texts;
     MathSymbols math_symbols;
@@ -145,10 +223,12 @@ struct OptimizerPanel : Interactable {
             }
         }
 
+        bool nme = name.contains_cursor();
+        //dbg(nme);
         if (expanded) return
             over_buttons ||
             frame.contains_cursor() ||
-            name.contains_cursor() ||
+            nme||
             (slider_open && clr_select.frame.contains_cursor());
 
         return over_buttons;
@@ -174,8 +254,10 @@ struct OptimizerPanel : Interactable {
 
     void update_interaction() {
 
-        Interactable::update_interaction();
+
         name.update_interaction();
+        Interactable::update_interaction();
+
 
         for (auto& b : varibles) b.update_interaction();
 
@@ -514,10 +596,10 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
     frame.changeEdges({ frame_w, frame_h });
     base_layout.iterate_apply_pos(frame);
 
-    name = TextInput(
+    name = OptionSelector(
         base_layout.iterate(),
         give_optimizer_string(type));
-
+    name.type = t;
     glm::vec2 name_frame_shift{ button_edges.x, pnl_btn_height };
     translate(name, name_frame_shift);
     translate(frame, name_frame_shift);
@@ -547,10 +629,14 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
     buttons[color_btn].is_toggle = true;
 
     collapse();
+
+    // options button
+
 }
 
 
 struct DropDown : Interactable {
+
     std::vector <OptimizerPanel> panels;
     Button add_btn;
     glm::vec2 pos;
@@ -628,6 +714,13 @@ struct DropDown : Interactable {
                     break;
                 }
             }
+        }
+        
+        int selected;
+        int active_panel;
+        if (contains_cursor_all(options,selected) && uistate.click) {
+            contains_cursor_all(panels,active_panel);
+            dbg(to8(options[selected].text32), active_panel);
         }
     }
 

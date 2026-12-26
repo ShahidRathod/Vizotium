@@ -128,6 +128,8 @@ struct TextField {
     glm::vec4 text_clr = glm::vec4(1);
     UiQuadData field; 
 
+    bool active = true;
+
     CharIter iter;
 
 
@@ -175,8 +177,9 @@ struct TextField {
     }
 
     void draw() {
+        //dbg(active);
 
-        iter.draw(text_clr);
+        if (active) iter.draw(text_clr);
     }
 
 
@@ -205,6 +208,9 @@ struct TextField {
         init_render_spec();
     }
 
+    void set_active(bool a) {
+        active = a;
+    }
 };
 
 
