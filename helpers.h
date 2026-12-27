@@ -98,3 +98,4 @@ template<typename... Args>
 void update_interaction_all(Args&... args) {
     (args.update_interaction(), ...);
 }
+

@@ -181,12 +181,14 @@ void setup_text_program() {
 
 
 std::u32string to32(const std::string& str) {
+    if (str.empty()) return std::u32string(U"");
     std::u32string out;
     utf8::utf8to32(str.begin(), str.end(), std::back_inserter(out));
     return out;
 }
 
 std::string to8(const std::u32string& str) {
+    if (str.empty()) return std::string("");
     std::string out;
     utf8::utf32to8(str.begin(), str.end(), std::back_inserter(out));
     return out;

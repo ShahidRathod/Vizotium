@@ -385,7 +385,10 @@ struct NumInputs : TextInput {
 
     template<typename... Args>
     NumInputs(Args... args) : TextInput(args...) {
-        value = std::stof(to8(text32));
+
+        if (!text32.empty()) value = std::stof(to8(text32));
+        else value = 0;
+
     }
 
     void revert() {

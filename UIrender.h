@@ -25,7 +25,21 @@ struct UiQuadData {
     glm::vec2& Edges() { return edges; }
     glm::vec4& Color() { return color; }
 
+    void scale(glm::vec2 sc) {
+        
+        glm::vec2 new_edges = edges * sc;
+        glm::vec2 inc = new_edges - edges;
+        pos -= inc / 2.f;
 
+        edges = new_edges;
+    }
+
+    void scale_x(float x) {
+        scale({ x,1 });
+    }
+    void sacle_y(float y) {
+        scale({ 1,y });
+    }
 };
 
 extern PersistantVBO<widgets_n, UiQuadData> widget_vbo;

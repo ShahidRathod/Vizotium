@@ -92,9 +92,13 @@ void update_option(OptimizerType t,glm::vec2 pos) {
 
 }
 
+
+
 struct OptionSelector : TextInput {
 
     OptimizerType type;
+
+
     template<typename... Args>
     OptionSelector(Args... args) : TextInput(args...) {
 
@@ -148,6 +152,7 @@ struct OptionSelector : TextInput {
     }
 };
 
+
 struct OptimizerPanel : Interactable {
 
   
@@ -171,11 +176,12 @@ struct OptimizerPanel : Interactable {
     UiQuadData panel_span;
     UIFrame frame;
     OptionSelector name;
-    std::vector<Button> varibles;
+    std::vector<NumInputs> varibles;
     std::vector <TextField> texts;
     MathSymbols math_symbols;
     std::array <ImgButton, nobuttons> buttons;
 
+    bool batched = false;
     bool expanded = false;
     bool slider_open = false;
     OptimizerType type;
@@ -192,18 +198,19 @@ struct OptimizerPanel : Interactable {
 
     void expand() {
         expanded = true;
-        frame.set_active(true);
-        name.set_active(true);
-        math_symbols.set_active(true);
+
+        set_active_all(true, frame, name, math_symbols);
+        set_active_all(varibles, true);
     }
 
     void collapse() {
         expanded = false;
+
+        set_active_all(false, frame, name, math_symbols);
         slider_action(false);
-        frame.set_active(false);
-        name.set_active(false);
-        math_symbols.set_active(false);
         buttons[color_btn].button_toggle_on = false;
+        set_active_all(varibles, false);
+
     }
 
     OptimizerPanel() = default;
@@ -448,14 +455,38 @@ struct OptimizerPanel : Interactable {
         }
     }
 
+ 
+    
+    void add_variable(const char32_t* chr) {
+
+        std::u32string str;
+        str += chr;
+        str += U" = ";
+
+        int text = add_formula_text(str.c_str());
+
+        float len = render_length_x(str);
+
+        //glm::vec2 pos = texts[text].iter.pos;
+        //pos.x = 0;
+        //texts[text].changePos(pos);
+    }
+
     void build_plain_formula() {
-        add_formula_text(
+
+        add_variable(UNI_BETA);
+
+        int text_indx = add_formula_text(
             UNI_THETA UNI_SUB_T UNI_SUB_PLUS UNI_SUB_1
             U" = " UNI_THETA UNI_SUB_T
             U" - " UNI_ETA UNI_NABLA U"L(" UNI_THETA UNI_SUB_T U")");
+       
+
+        
     }
 
     void build_adam_formula() {
+
         add_formula_text(
             U"g" UNI_SUB_T U" = " UNI_NABLA U"L(" UNI_THETA UNI_SUB_T U")");
 
@@ -467,6 +498,7 @@ struct OptimizerPanel : Interactable {
             U"v" UNI_SUB_T U" = " UNI_BETA UNI_SUB_2 U" v" UNI_SUB_T UNI_SUB_MINUS UNI_SUB_1
             U" + (1 - " UNI_BETA UNI_SUB_2 U") g" UNI_SUB_T UNI_SUPER_2);
 
+        add_formula_text(UNI_BETA " = ");
         // m_hat_t = m_t / (1 - beta_1^t)
 
         int numr = add_formula_text(U"m = m");
