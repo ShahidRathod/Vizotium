@@ -61,7 +61,6 @@
 #include "debug.h"
 #include "ShaderLoader.h"
 
-
 enum class OptimizerType : int {
 	Plain, Adam, Rms, AdaGrad, Momentum, COUNT
 };

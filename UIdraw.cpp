@@ -144,12 +144,15 @@ void render_ui() {
 
     if (dropdown) {
         dropdown->add_btn.draw();
-        for (auto& p : dropdown->panels)
+        for (auto& p : dropdown->panels) {
             p.draw();
+
+            //dbg_iter(p.frame.Color(), 4);
+        }
     }
     
 
-    draw(options);
+    draw_all(options);
     //input.draw();
 
 }
@@ -207,6 +210,6 @@ void update_ui() {
         dropdown->update_interaction();
     }
 
-    update_interaction(options);
+    update_interaction_all(options);
 
 }

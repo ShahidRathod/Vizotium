@@ -41,6 +41,7 @@ struct UIFrame : UiQuad, UiBorder {
         UiQuad::Erase();
         UiBorder::Erase();
     }
+    
 };
 
 
@@ -612,9 +613,7 @@ struct Slider : Interactable {
             };
 
 
-        min_l.update_interaction();
-        max_l.update_interaction();
-        val_l.update_interaction();
+        update_interaction_all(min_l, val_l, max_l);
         
         bound_check(min_l, max_l);
 
@@ -647,11 +646,7 @@ struct Slider : Interactable {
 
     void draw() {
 
-        min_sep.draw();
-        val_l.draw();
-        max_sep.draw();
-        min_l.draw();
-        max_l.draw();
+        draw_all(min_sep, val_l, max_sep, min_l, max_l);
 
         //glm::vec4 clr = min_l.Color();
         //dbg_iter(clr, 4);
@@ -659,19 +654,11 @@ struct Slider : Interactable {
     }
 
     void Erase() {
-        back.Erase();
-        bar.Erase();
-        min_l.Erase();
-        val_l.Erase();
-        max_l.Erase();
+        Erase_all(back, bar, min_l, val_l, max_l);
     }
 
     void set_active(bool v) {
-        back.set_active(v);
-        bar.set_active(v);
-        min_l.set_active(v);
-        val_l.set_active(v);
-        max_l.set_active(v);
+        set_active_all(v, back, bar, min_l, val_l, max_l);
     }
 };
 

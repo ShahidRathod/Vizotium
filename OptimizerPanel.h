@@ -182,6 +182,7 @@ struct OptimizerPanel : Interactable {
 
     bool measuring = false;
     
+    int optim_start, optim_end;
 
     glm::vec2 pos;
 
@@ -276,6 +277,7 @@ struct OptimizerPanel : Interactable {
 
         for (int i = 0; i < nobuttons; i++) {
             buttons[i].update_interaction();
+
             if (clicked(buttons[i])) {
                 btn_pressed = true;
                 btn_pressedno = i;
@@ -283,26 +285,62 @@ struct OptimizerPanel : Interactable {
         }
 
         if (btn_pressed) {
-            if (btn_pressedno == color_btn) {
-                slider_action(buttons[color_btn].is_toggle_on());
+
+            for (int i = 0;i < nobuttons;i++) {
+                ImgButton& btn_i = buttons[i];
+
+                glm::vec2 pos = btn_i.Pos();
+                glm::vec2 edges = btn_i.Edges();
+
+                //dbg_iter(pos, 2);
+                //dbg_iter(edges, 2);
+                dbg(btn_i.is_active);
+
             }
+
+            switch (btn_pressedno)
+            {
+
+            case color_btn:
+                slider_action(buttons[color_btn].is_toggle_on());
+                break;
+
+            case play:
+            case pause:
+
+                say(pressed);
+                buttons[btn_pressedno].set_active(false);
+
+                dbg(btn_pressedno, play, pause);
+                
+                buttons[btn_pressedno == pause ? play : pause]
+                    .set_active(true);
+
+                break;
+            }
+
+            for (int i = 0;i < nobuttons;i++) {
+                ImgButton& btn_i = buttons[i];
+
+                glm::vec2 pos = btn_i.Pos();
+                glm::vec2 edges = btn_i.Edges();
+
+                //dbg_iter(pos, 2);
+                //dbg_iter(edges, 2);
+                dbg(btn_i.is_active);
+
+            }
+            say(\n);
+
         }
 
+        
         if (clr_select.sliding && buttons[color_btn].is_toggle_on()) {
             glm::vec3 clr = clr_select.pick_color();
             buttons[color_btn].img_color = glm::vec4(clr, 1);
             dbg_iter(clr, 3);
         }
-    }
 
-    void draw() {
-        name.draw();
-
-        for (auto& b : varibles) b.draw();
-        if (frame.is_active)
-            for (auto& t : texts) t.draw();
-        math_symbols.draw();
-        for (auto& b : buttons) b.draw();
 
     }
 
@@ -318,6 +356,7 @@ struct OptimizerPanel : Interactable {
         translate(panel_span, t);
         translate(frame, t);
         translate(name, t);
+
         for (auto& v : varibles)
         {
             translate(v, t);
@@ -338,21 +377,18 @@ struct OptimizerPanel : Interactable {
 
     void Erase() {
 
-        frame.Erase();
+        std::vector<int>& free_widgts = UiQuad::free_widgets;
+        dbg_iter_sz(free_widgts);
+        dbg_iter_sz(free_widgts);
+        
+        Erase_all(varibles);
+
         name.Erase();
-
-        for (auto& v : varibles)
-        {
-            v.Erase();
-        }
-
-        for (auto& btn : buttons)
-        {
-            btn.Erase();
-        }
-
+        Erase_all(buttons);
         texts.clear();
         math_symbols.clear();
+        frame.Erase();
+
     }
 
     static float formula_scale() {
@@ -550,8 +586,17 @@ struct OptimizerPanel : Interactable {
         add_formula_text(
             UNI_THETA UNI_SUB_T UNI_SUB_PLUS UNI_SUB_1
             U" = " UNI_THETA UNI_SUB_T U" - " UNI_ETA U" v" UNI_SUB_T);
-    }
+    } 
 
+    void draw() {
+        name.draw();
+        if (frame.is_active)
+            for (auto& t : texts) t.draw();
+
+        math_symbols.draw();
+        draw_all(buttons);
+
+    }
 };
 
 inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
@@ -583,7 +628,7 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
     float frame_w = content_width + 2.f * formula_padding;
     float frame_h = levels * formula_level_height;
 
-    glm::vec2 button_edges{ nobuttons * pnl_btn_height, pnl_btn_height };
+    glm::vec2 button_edges{ (nobuttons - 1) * pnl_btn_height, pnl_btn_height };
 
     panel_span = {
         glm::vec2{ pos.x, pos.y - frame_h - pnl_btn_height },
@@ -615,25 +660,35 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
     button_row.edges = button_edges;
 
     Layout panel_layout{
-        Ratio{ 1 } * nobuttons,
+        Ratio{ 1 } * (nobuttons - 1),
         Ratio{ 1 },
         button_row
     };
 
-    auto make_button = [&](std::string name) {
-        return ImgButton{ panel_layout.iterate(),
+    auto make_button = [&](std::string name, bool iter = true) {
+        UiQuadData btn_rec = iter ? panel_layout.iterate() : panel_layout.currnt_quad;
+        return ImgButton{ btn_rec,
             R"(button textures\)" + name + ".png" };
-
-    };
+        
+        };
 
     buttons[color_btn] = make_button("color icon");
     buttons[play] = make_button("play");
-    buttons[pause] = make_button("pause");
+    buttons[play].set_active(false);
+    buttons[pause] = make_button("pause", false);
+    //buttons[pause].set_active(false);
     buttons[reset] = make_button("reset");
     buttons[exit_btn] = make_button("exit");
     buttons[color_btn].is_toggle = true;
-
     collapse();
+
+    /*for (auto& b : buttons)
+    {
+        for (auto& s : b.sides)
+        {
+            s.Color() = {};
+        }
+    }*/
 
     // options button
 
@@ -649,7 +704,7 @@ struct DropDown : Interactable {
     DropDown(glm::vec2 pos) {
         this->pos = pos;
 
-        glm::vec2 edges = { OptimizerPanel::width, OptimizerPanel::collaped_h };
+        glm::vec2 edges = { (OptimizerPanel::nobuttons - 1) * pnl_btn_height, OptimizerPanel::collaped_h };
         add_btn = Button{ UiQuadData{ pos, edges, button_clr }, "+" };
     }
 
@@ -664,7 +719,6 @@ struct DropDown : Interactable {
 
 
     void remove_panel(int pno) {
-
 
         float dis = 3 * add_btn.Edges().y / 2;
         OptimizerPanel& p = panels[pno];
@@ -690,24 +744,21 @@ struct DropDown : Interactable {
 
     void update_interaction() {
         add_btn.update_interaction();
+        update_interaction_all(panels);
 
-
-        if (clicked(add_btn)) {
+        if (clicked_final(add_btn)) {
             float offset = add_btn.Edges().y;
             float gap = offset / 2;
-
 
             int sz = static_cast<int>(OptimizerType::COUNT);
             auto type = static_cast<OptimizerType> (panels.size() % sz);
             panels.emplace_back(add_btn.Pos(), type);
             translate_y(add_btn, -(offset + gap));
+
         }
 
         for (int i = 0; i < panels.size(); i++) {
             auto& p = panels[i];
-
-            p.update_interaction();
-
             float dis = 0;
             if (p.btn_pressed) {
                 switch (p.btn_pressedno) {
@@ -724,28 +775,21 @@ struct DropDown : Interactable {
         
         int selected;
         int active_panel;
-        if (contains_cursor_all(options,selected) && uistate.click) {
-            contains_cursor_all(panels,active_panel);
+        if (contains_cursor_all(options, selected) && uistate.click) {
+            contains_cursor_all(panels, active_panel);
 
-            
+
             //std::string str = give_optimizer_string(options_type[selected]);
             //dbg(str);
 
             OptimizerPanel& active_pnl = panels[active_panel];
             glm::vec2 pos = active_pnl.pos;
             active_pnl.Erase();
-
+            
             active_pnl = OptimizerPanel{ pos,options_type[selected] };
             active_pnl.expand();
+
+            dbg_iter(active_pnl.frame.Color(), 4);
         }
-
-    }
-
-    void Erase() {
-        add_btn.Erase();
-
-        for (auto& p : panels)
-            p.Erase();
-
     }
 };

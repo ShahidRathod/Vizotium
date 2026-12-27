@@ -183,6 +183,7 @@
     <ClInclude Include="Gaussian.h" />
     <ClInclude Include="glbuffers.h" />
     <ClInclude Include="grid.h" />
+    <ClInclude Include="helpers.h" />
     <ClInclude Include="Layout.h" />
     <ClInclude Include="OpenGLSetup.h" />
     <ClInclude Include="OptimizerPanel.h" />

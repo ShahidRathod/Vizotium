@@ -169,5 +169,7 @@ struct Debugger {
 #define dbg_iter_membr_multi(x, len, member, n) \
     dbg_iter_hlpr(x, len, ., member, n)
 
-
+# 
 #define say(x) std::cout<<#x<<"\n";
+
+#define dbg_iter_sz(x) dbg_iter(x,x.size());

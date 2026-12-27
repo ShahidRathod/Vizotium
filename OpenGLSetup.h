@@ -368,3 +368,5 @@ inline void invert_color(glm::vec4& color) {
     }
 }
 
+
+extern bool main_loop_off;

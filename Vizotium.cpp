@@ -241,8 +241,10 @@ int main() {
 
     ui_mode = true;
 
+    bool main_loop_off = false;
     while (!glfwWindowShouldClose(window))
     {
+        if (main_loop_off) continue;
         //CLEAR_SCREEN;
         glClearColor(0.05f, 0.05f, 0.1f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);

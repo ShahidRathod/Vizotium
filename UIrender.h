@@ -1,7 +1,8 @@
 #pragma once
 
 #include "pch.h"
-
+#include "helpers.h"
+#include "utils.h"
 
 constexpr int widgets_n = 500;
 
@@ -39,7 +40,6 @@ void setup_widgets();
 void draw_widgets();
 
 
-
 struct UiQuad {
 
     int indx = -1;
@@ -48,10 +48,9 @@ struct UiQuad {
     inline static std::vector <int> free_widgets;
 
     UiQuad() {
-
+    
     }
 
-   
     void set_active(bool v) {
         if (v == is_active) return;
 
@@ -73,29 +72,34 @@ struct UiQuad {
 
     void alloc_widget(UiQuadData recb) {
 
+        
         if (!free_widgets.empty()) {
             indx = free_widgets.back();
             free_widgets.pop_back();
             widget_vbo.data[indx] = recb;
+            dbg_iter_sz(free_widgets);
+
             dbg(indx);
+
+
             return;
         }
 
-        if (widget_size + 1 >= widgets_n) {
+        if (widget_size >= widgets_n) {
             throw std::length_error("INCREASE : widgets_n");
         }
 
-        widget_size++;
         indx = widget_size;
         widget_vbo.data[indx] = recb;
+        data_cpy = recb;
         dbg(indx);
+
+        widget_size++;
+
     }
 
     UiQuad(UiQuadData recb) {
-
         alloc_widget(recb);
-        //dbg_iter(Color(), 4);
-
     }
 
     UiQuadData& Data() {
@@ -114,22 +118,43 @@ struct UiQuad {
 
 
     virtual bool contains_cursor() {
+
+        if (!is_active) return false;
         return Data().contains_cursor();
     }
 
     void Erase() {
-        if (indx <= 0) return;
+        
+        if (indx < 0) return;
 
         set_active(true);
         Data() = {};
-        free_widgets.push_back(indx);
-        indx = -1;
-    }
 
+        int free_indx = indx;
+        
+        auto it = std::lower_bound(
+            free_widgets.begin(),
+            free_widgets.end(),
+            indx, std::greater<int>());
+
+
+        free_widgets.insert(it, free_indx);
+
+        dbg(free_indx);
+        //indx = -1;
+    }
 
     virtual void draw() {};
 
 };
+
+
+
+
+// Draws a colored box and its four border sides. Text lives in a separate
+// TextField, so a frame can exist without any text.
+
+
 
 
 struct UiBorder {
@@ -140,7 +165,7 @@ struct UiBorder {
     constexpr static int bottom = 3;
 
 
-    UiQuad sides[4];
+    std::array<UiQuad, 4>sides;
     glm::vec2 corner;
     float border_len;
     glm::vec2 pos;
@@ -180,17 +205,11 @@ struct UiBorder {
     }
 
     void set_active(bool v) {
-        for (int i = 0; i < 4; i++)
-        {
-            sides[i].set_active(v);
-        }
+        set_active_all(sides, v);
     }
 
     void Erase() {
-        for (int i = 0; i < 4; i++)
-        {
-            sides[i].Erase();
-        }
+        Erase_all(sides);
     }
 
     UiBorder(glm::vec2 pos_, glm::vec2 corner_, float border) {
@@ -206,81 +225,4 @@ struct UiBorder {
         init_sides();
     }
 };
-
-
-
-template <typename T>
-bool clicked(T& elem) {
-    
-    if (elem.contains_cursor() && uistate.click) {
-        uistate.click = 0;
-        return true;
-    }
-
-    return false;
-
-}
-
-template< typename T>
-void translate(T& elem,glm::vec2 t) {
-    elem.changePos(elem.Pos() + t);
-}
-
-template< typename T>
-void translate_x(T& elem, float x) {
-    translate(elem, glm::vec2{ x,0 });
-}
-
-template< typename T>
-void translate_y(T& elem, float y) {
-    translate(elem, glm::vec2{ 0,y });
-}
-
-
-
-template< typename T,int N>
-void set_active_all(std::array<T,N>& elems,bool a) {
-    for (auto& e : elems)
-    {
-        e.set_active(a);
-    }
-}
-
-template< typename T, int N>
-void draw(std::array<T, N>& elems) {
-    for (auto& e : elems)
-    {
-        e.draw();
-    }
-}
-
-template< typename T, int N>
-void update_interaction(std::array<T, N>& elems) {
-    for (auto& e : elems)
-    {
-        e.update_interaction();
-    }
-}
-
-
-
-
-template<typename T>
-static bool contains_cursor_all(T& elems, int& indx) {
-    for (int i = 0; i < elems.size(); i++)
-    {
-        if (elems[i].contains_cursor()) {
-            indx = i;
-            return true;
-        }
-    }
-
-    return false;
-}
-
-
-
-
-// Draws a colored box and its four border sides. Text lives in a separate
-// TextField, so a frame can exist without any text.
 
