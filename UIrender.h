@@ -91,7 +91,7 @@ struct UiQuad {
             indx = free_widgets.back();
             free_widgets.pop_back();
             widget_vbo.data[indx] = recb;
-            dbg_iter_sz(free_widgets);
+            //dbg_iter_sz(free_widgets);
 
             dbg(indx);
 
@@ -239,4 +239,6 @@ struct UiBorder {
         init_sides();
     }
 };
+
+
 

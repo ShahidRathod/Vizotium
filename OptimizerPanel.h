@@ -4,6 +4,21 @@
 
 extern ColorSlider clr_select;
 
+glm::vec2 intercep(glm::vec2 v, int i) {
+    glm::vec2 res = {};
+    res[i] = v[i];
+
+    return res;
+}
+
+glm::vec2 xintercep(glm::vec2 v) {
+    return intercep(v, 0);
+}
+
+glm::vec2 yintercep(glm::vec2 v) {
+    return intercep(v, 1);
+}
+
 
 
 constexpr int nooption = no_optimizer_types() - 1;
@@ -166,7 +181,8 @@ struct OptimizerPanel : Interactable {
     static constexpr float collaped_h = pnl_btn_height;
     static constexpr float width = nobuttons * pnl_btn_height;
     static constexpr float formula_level_height = 35.f;
-    static constexpr float formula_padding = 8.f;
+    static constexpr float line_text_border = 8.f;
+
     static constexpr glm::vec4 formula_text_clr = glm::vec4(0.95f, 0.97f, 1.f, 1.f);
 
     int btn_pressedno = 0;
@@ -345,7 +361,7 @@ struct OptimizerPanel : Interactable {
         if (clr_select.sliding && buttons[color_btn].is_toggle_on()) {
             glm::vec3 clr = clr_select.pick_color();
             buttons[color_btn].img_color = glm::vec4(clr, 1);
-            dbg_iter(clr, 3);
+            //dbg_iter(clr, 3);
         }
 
 
@@ -385,8 +401,8 @@ struct OptimizerPanel : Interactable {
     void Erase() {
 
         std::vector<int>& free_widgts = UiQuad::free_widgets;
-        dbg_iter_sz(free_widgts);
-        dbg_iter_sz(free_widgts);
+        //dbg_iter_sz(free_widgts);
+        //dbg_iter_sz(free_widgts);
         
         Erase_all(varibles);
 
@@ -398,40 +414,36 @@ struct OptimizerPanel : Interactable {
 
     }
 
-    static float formula_scale() {
-        return formula_level_height * 0.8f / font_height;
-    }
-
-    UiQuadData formula_rect(float x, float y, float w, float h) {
-        glm::vec2 pos = frame.Pos();
-        glm::vec2 edges = frame.Edges(); 
-        // by default the every level text appears at the centre of frame
-
-        return UiQuadData{
-            pos + glm::vec2(x * edges.x, y * edges.y),
-            glm::vec2(w * edges.x, h * edges.y),
-            formula_text_clr
-        };
-    }
-
-    UiQuadData formula_level_rect(int level, float x = 0.04f, float w = 0.92f) {
-
-        float h = formula_level_height / frame.Edges().y;
-        float y = 1.f - (level + 1) * h;
-        return formula_rect(x, y, w, h);
-    }
-
-    TextField make_formula_text(const UiQuadData& rect, std::u32string str) {
-        TextField text(rect, std::move(str), formula_text_clr);
-        text.set_scale(formula_scale());
-        return text;
-    }
 
     int add_formula_text(const char32_t* str) {
-        int level = static_cast<int>(texts.size());
-        texts.push_back(make_formula_text(formula_level_rect(level), std::u32string(str)));
-        return level;
+
+        float scale = formula_level_height * 0.8f / font_height;
+
+        float h = formula_level_height;
+        float y = (1 + texts.size()) * h;
+
+
+        glm::vec2 pos = name.Pos() + line_text_border * glm::vec2(1, -1);
+        pos.y -= y;
+
+        dbg_iter(pos, 2);
+
+        float  w = render_length_x(str) * scale;
+        glm::vec2 edges = { w,formula_level_height };
+
+        dbg(w);
+
+        UiQuadData text_quad{
+            pos,
+            edges,
+            formula_text_clr
+        };
+
+        texts.emplace_back(text_quad, std::u32string(str), formula_text_clr);
+
+        return texts.size() - 1;
     }
+
 
     void build_formulas() {
         switch (type) {
@@ -486,6 +498,7 @@ struct OptimizerPanel : Interactable {
     }
 
     void build_adam_formula() {
+
 
         add_formula_text(
             U"g" UNI_SUB_T U" = " UNI_NABLA U"L(" UNI_THETA UNI_SUB_T U")");
@@ -636,7 +649,7 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
     type = t;
 
     measuring = true;
-    frame = UIFrame{ UiQuadData{ pos, glm::vec2{ 1.f }, button_clr } };
+   
 
     build_formulas();
 
@@ -657,8 +670,13 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
 
     measuring = false;
 
-    float frame_w = content_width + 2.f * formula_padding;
     float frame_h = levels * formula_level_height;
+    float frame_w = content_width;
+
+    
+    auto frame_edges = glm::vec2(frame_w, frame_h) + line_text_border;
+
+    frame = UIFrame{ UiQuadData{ pos, frame_edges, button_clr } };
 
     glm::vec2 button_edges{ (nobuttons - 1) * pnl_btn_height, pnl_btn_height };
 
@@ -675,7 +693,6 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
     };
 
 
-    frame.changeEdges({ frame_w, frame_h });
     base_layout.iterate_apply_pos(frame);
 
     name = OptionSelector(
@@ -821,7 +838,7 @@ struct DropDown : Interactable {
             active_pnl = OptimizerPanel{ pos,options_type[selected] };
             active_pnl.expand();
 
-            dbg_iter(active_pnl.frame.Color(), 4);
+            //dbg_iter(active_pnl.frame.Color(), 4);
         }
     }
 };
