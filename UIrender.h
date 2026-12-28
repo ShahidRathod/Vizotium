@@ -53,6 +53,8 @@ extern GLuint WprojectionLoc;
 void setup_widgets();
 void draw_widgets();
 
+extern glm::vec2 xintercep(glm::vec2);
+extern glm::vec2 yintercep(glm::vec2);
 
 struct UiQuad {
 
@@ -125,6 +127,11 @@ struct UiQuad {
     glm::vec2& Pos() { return Data().pos; }
     glm::vec2& Edges() { return Data().edges; }
     glm::vec4& Color() { return Data().color; }
+
+    glm::vec2 top_left() { return Pos() + yintercep(Edges()); }
+    glm::vec2 top_right() { return Pos() + Edges(); }
+    glm::vec2 bottom_left() { return Pos() + xintercep(Edges()); }
+
 
     void changePos(glm::vec2 v) { Pos() = v; }
     void changeEdges(glm::vec2 v) { Edges() = v; }

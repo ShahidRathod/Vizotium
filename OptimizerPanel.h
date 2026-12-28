@@ -846,24 +846,58 @@ struct DropDown : Interactable {
                 }
             }
         }
-        
+
         int selected;
         int active_panel;
-        if (contains_cursor_all(options, selected) && uistate.click) {
-            contains_cursor_all(panels, active_panel);
+        bool on_panels = contains_cursor_all(panels, active_panel);
 
+        OptimizerPanel* active_pnl = nullptr;
+
+        if (on_panels)   active_pnl = &panels[active_panel];;
+
+        if (contains_cursor_all(options, selected) && uistate.click) {
 
             //std::string str = give_optimizer_string(options_type[selected]);
             //dbg(str);
 
-            OptimizerPanel& active_pnl = panels[active_panel];
-            glm::vec2 pos = active_pnl.pos;
-            active_pnl.Erase();
-            
-            active_pnl = OptimizerPanel{ pos,options_type[selected] };
-            active_pnl.expand();
+
+            glm::vec2 pos = active_pnl->pos;
+            active_pnl->Erase();
+
+            *active_pnl = OptimizerPanel{ pos,options_type[selected] };
+            active_pnl->expand();
 
             //dbg_iter(active_pnl.frame.Color(), 4);
         }
+
+
+        for (int i = 0; i < panels.size(); i++)
+        {
+            Button& nme = panels[i].name;
+            bool set_active_f = true;
+            if (on_panels) {
+
+                float active_pnl_st = active_pnl->name.top_left().y;
+                float active_pnl_end = active_pnl->frame.Pos().y;
+                float y = nme.top_left().y;
+                bool is_inside = open_bound_UI(active_pnl_end, y, active_pnl_st);
+
+
+                dbg(active_pnl_st, y, active_pnl_end);
+
+                if (i > active_panel && is_inside) 
+                    nme.set_active(false);
+
+            }
+            else {
+                nme.set_active(nme.button_toggle_on);
+            }
+        }
+
+
     }
+
+        
+
+    
 };
