@@ -132,6 +132,12 @@ struct UiQuad {
     glm::vec2 top_right() { return Pos() + Edges(); }
     glm::vec2 bottom_left() { return Pos() + xintercep(Edges()); }
 
+    void give_corner(glm::vec2* c) {
+        c[0] = Pos();
+        c[1] = top_left();
+        c[2] = top_right();
+        c[3] = bottom_left();
+    }
 
     void changePos(glm::vec2 v) { Pos() = v; }
     void changeEdges(glm::vec2 v) { Edges() = v; }

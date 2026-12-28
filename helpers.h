@@ -107,3 +107,26 @@ void update_interaction_all(Args&... args) {
 }
 
 
+
+template<typename T1 ,typename T2> 
+bool coinside(T1& elem1,T2& elem2) {
+
+    glm::vec2 corners[4];
+    elem1.give_corners(corners);
+   
+    for (int c = 0; c < 4; c++) {
+
+        for (int i = 0; i < 2;i++) {
+
+            float low = elem2.Pos()[i];
+            float high = elem2.Pos()[i] + elem2.Edges()[i];
+
+            if (open_bound_UI(low, corners[c], high)) return true;
+
+        }
+    }
+
+    return false;
+
+
+}
