@@ -179,6 +179,12 @@ struct OptimizerPanel : Interactable {
     UIFrame frame;
     OptionSelector name;
     std::vector<NumInputs> varibles;
+    int epsilon_mantisa_indx = -1;
+    int epsilon_exp_indx = -1;
+    int eta_indx = -1;
+    int beta_indx = -1;
+    int beta1_indx = -1;
+    int beta2_indx = -1;
     std::vector <TextField> texts;
     MathSymbols math_symbols;
     std::array <ImgButton, nobuttons> buttons;
@@ -460,13 +466,9 @@ struct OptimizerPanel : Interactable {
 
  
     
-    void add_variable(const char32_t* chr,float val) {
+    int add_variable_hlpr(const char32_t* str,float val) {
 
-        std::u32string str;
-        str += chr;
-        str += U" = ";
-
-        int text = add_formula_text(str.c_str());
+        int text = add_formula_text(str);
 
         auto span = texts[text].iter.text_span();
 
@@ -483,14 +485,56 @@ struct OptimizerPanel : Interactable {
         //add_test_frame(span);
 
         NumInputs inp{ span ,""};
+
+
         inp.change_value(val);
         varibles.push_back(inp);
-        
+
+        return static_cast<int>(varibles.size()) - 1;
     }
+
+    int add_variable(const char32_t* chr, float val) {
+        std::u32string str = chr;
+        str += U" = ";
+        return add_variable_hlpr(str.c_str(), val);
+    }
+
+    void make_epsilon(float mantissa = 1.f, float exponent = -8.f) {
+        std::u32string first_half = UNI_EPSILON U" = ";
+
+        epsilon_mantisa_indx = add_variable_hlpr(first_half.c_str(), mantissa);
+        texts.pop_back();
+
+        std::u32string full = first_half;
+        full += U"      * 10^ ";
+
+        epsilon_exp_indx = add_variable_hlpr(full.c_str(), exponent);
+    }
+
+    float get_variable_value(int indx) const {
+        if (indx < 0 || indx >= static_cast<int>(varibles.size()))
+            return 0.f;
+        return varibles[indx].value;
+    }
+
+    float epsilon_mantisa() const {
+        return get_variable_value(epsilon_mantisa_indx);
+    }
+    float epsilon_exp() const {
+        return get_variable_value(epsilon_exp_indx);
+    }
+    float epsilon() const {
+        return epsilon_mantisa() * std::pow(10.f, epsilon_exp());
+    }
+
+    float eta() const { return get_variable_value(eta_indx); }
+    float beta() const { return get_variable_value(beta_indx); }
+    float beta1() const { return get_variable_value(beta1_indx); }
+    float beta2() const { return get_variable_value(beta2_indx); }
 
     void build_plain_formula() {
 
-        add_variable(UNI_ETA, 0.001);
+        eta_indx = add_variable(UNI_ETA, 0.001);
 
         int text_indx = add_formula_text(
             UNI_THETA UNI_SUB_T UNI_SUB_PLUS UNI_SUB_1
@@ -503,10 +547,10 @@ struct OptimizerPanel : Interactable {
 
     void build_adam_formula() {
 
-        add_variable(UNI_BETA UNI_SUB_1, 0.9);
-        add_variable(UNI_BETA UNI_SUB_2, 0.999);
-        add_variable(UNI_EPSILON, 1e-8);
-        add_variable(UNI_ETA, 0.001);
+        beta1_indx = add_variable(UNI_BETA UNI_SUB_1, 0.9);
+        beta2_indx = add_variable(UNI_BETA UNI_SUB_2, 0.999);
+        make_epsilon();
+        eta_indx = add_variable(UNI_ETA, 0.001);
 
         add_formula_text(
             U"g" UNI_SUB_T U" = " UNI_NABLA U"L(" UNI_THETA UNI_SUB_T U")");
@@ -576,9 +620,9 @@ struct OptimizerPanel : Interactable {
     }
 
     void build_rms_formula() {
-        add_variable(UNI_BETA, 0.9);
-        add_variable(UNI_EPSILON, 1e-8);
-        add_variable(UNI_ETA, 0.001);
+        beta_indx = add_variable(UNI_BETA, 0.9);
+        make_epsilon();
+        eta_indx = add_variable(UNI_ETA, 0.001);
 
         // g_t = nabla L(theta_t)
         add_formula_text(
@@ -605,8 +649,8 @@ struct OptimizerPanel : Interactable {
     }
 
     void build_adagrad_formula() {
-        add_variable(UNI_EPSILON, 1e-8);
-        add_variable(UNI_ETA, 0.001);
+        make_epsilon();
+        eta_indx = add_variable(UNI_ETA, 0.001);
 
         // g_t = nabla L(theta_t)
         add_formula_text(
@@ -632,8 +676,8 @@ struct OptimizerPanel : Interactable {
     }
 
     void build_momentum_formula() {
-        add_variable(UNI_BETA, 0.9);
-        add_variable(UNI_ETA, 0.001);
+        beta_indx = add_variable(UNI_BETA, 0.9);
+        eta_indx = add_variable(UNI_ETA, 0.001);
 
         // g_t = nabla L(theta_t)
         add_formula_text(
