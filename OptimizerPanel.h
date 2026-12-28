@@ -304,7 +304,9 @@ struct OptimizerPanel : Interactable {
                 btn_pressed = true;
                 btn_pressedno = i;
             }
+
         }
+
 
         if (btn_pressed) {
 
@@ -349,9 +351,11 @@ struct OptimizerPanel : Interactable {
 
                 //dbg_iter(pos, 2);
                 //dbg_iter(edges, 2);
+
                 dbg(btn_i.is_active);
 
             }
+
             say(\n);
 
         }
@@ -441,7 +445,7 @@ struct OptimizerPanel : Interactable {
         
         texts[ret_indx].set_scale(scale);
 
-        add_test_frame(text_quad);
+        //add_test_frame(text_quad);
 
         return ret_indx;
     }
@@ -650,8 +654,6 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
     this->pos = pos;
     type = t;
 
-
-    
     UiQuadData button_row{ pos,{ width,pnl_btn_height },button_clr };
 
 
@@ -684,18 +686,25 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
     buttons[exit_btn] = make_button("exit");
     buttons[color_btn].is_toggle = true;
 
+
     name = OptionSelector(
         base_layout2.iterate(),
         give_optimizer_string(type));
 
+
     build_formulas();
 
     float content_width = 0.f;
+    float st = name.Pos().x;
 
     for (auto& text : texts) {
         UiQuadData span = text.iter.text_span();
-        content_width = std::max(std::max(content_width, span.edges.x), text.field.edges.x);
+
+        content_width = std::max(content_width, st + span.edges.x);
+        add_test_frame(span);
     }
+
+    content_width -= st;
 
 
     int levels = std::max<int>(1, texts.size());
@@ -703,39 +712,15 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
     float frame_w = content_width;
 
     
-    auto frame_edges = glm::vec2(frame_w + 2 * line_text_border * 0, frame_h);
+    auto frame_edges = glm::vec2(frame_w + 2 * line_text_border, -frame_h);
     
-    frame = UIFrame{ UiQuadData{ pos,frame_edges, button_clr } };
+    panel_span = base_layout2.iterate_n(2);
+    panel_span.edges = frame_edges;
 
-    glm::vec2 button_edges{ (nobuttons - 1) * pnl_btn_height, pnl_btn_height };
+    frame = UIFrame{ panel_span };
 
-    panel_span = {
-        glm::vec2{ pos.x, pos.y - frame_h - pnl_btn_height },
-        glm::vec2{ width, frame_h + 2.f * pnl_btn_height },
-        button_clr
-    };
-
-    Layout base_layout{
-        Ratio{ 1 },
-        Ratio{ frame_h, pnl_btn_height, pnl_btn_height },
-        panel_span
-    };
-
-
-    base_layout.iterate_apply_pos(frame);
-
-    /*name = OptionSelector(
-        base_layout.iterate(),
-        give_optimizer_string(type));
-        */
-
+    translate_y(frame, -pnl_btn_height);
     name.type = t;
-
-    glm::vec2 name_frame_shift{ button_edges.x, pnl_btn_height };
-    //translate(name, name_frame_shift);
-    translate(frame, name_frame_shift);
-
-
     collapse();
 
 }

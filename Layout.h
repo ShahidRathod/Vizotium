@@ -16,6 +16,7 @@ struct Ratio {
     Ratio(std::vector<float> v) {
         values = v;
         normalize();
+        dbg_iter_sz(values);
     }
 
     Ratio(std::initializer_list<float> v) {
