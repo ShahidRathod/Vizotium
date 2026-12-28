@@ -5,6 +5,7 @@
 #include <utf8cpp/utf8.h>
 #include "unicode_chars.h"
 #include "OpenGLSetup.h"
+#include "UIrender.h"
 #include <map>
 
 struct Character {
@@ -239,13 +240,15 @@ void uplaod_text_color(glm::vec3 color) {
 void draw_texture(glm::vec2 pos,glm::vec2 edges,
     GLuint texture_id) {
 
-    const glm::vec2 tl = pos + glm::vec2(0, edges.y);
-    const glm::vec2 br = pos + edges;
-    const glm::vec2 tr = pos + glm::vec2(edges.x, 0);
+    UiQuadData quad{ pos, edges, glm::vec4(0) };
+
+    const glm::vec2 tl = quad.top_left();
+    const glm::vec2 br = quad.top_right();
+    const glm::vec2 tr = quad.bottom_left();
 
     glm::vec4 vertices[6] = {
         { tl, 0, 0 },
-        { pos, 0, 1 },
+        { quad.Pos(), 0, 1 },
         { tr, 1, 1 },
         { tl, 0, 0 },
         { tr, 1, 1 },

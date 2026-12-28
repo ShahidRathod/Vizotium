@@ -6,6 +6,20 @@
 
 constexpr int widgets_n = 500;
 
+inline glm::vec2 intercep(glm::vec2 v, int i) {
+    glm::vec2 res = {};
+    res[i] = v[i];
+    return res;
+}
+
+inline glm::vec2 xintercep(glm::vec2 v) {
+    return intercep(v, 0);
+}
+
+inline glm::vec2 yintercep(glm::vec2 v) {
+    return intercep(v, 1);
+}
+
 
 struct UiQuadData {
     glm::vec2 pos = VEC(0, 2);
@@ -13,7 +27,7 @@ struct UiQuadData {
     glm::vec4 color = VEC(0, 4);
 
     bool contains_cursor() {
-        return UIbound(pos, uistate.mouse_pos, pos + edges);
+        return UIbound(pos, uistate.mouse_pos, top_right());
     }
 
 
@@ -24,6 +38,17 @@ struct UiQuadData {
     glm::vec2& Pos() { return pos; }
     glm::vec2& Edges() { return edges; }
     glm::vec4& Color() { return color; }
+
+    glm::vec2 top_left() { return Pos() + yintercep(Edges()); }
+    glm::vec2 top_right() { return Pos() + Edges(); }
+    glm::vec2 bottom_left() { return Pos() + xintercep(Edges()); }
+
+    void give_corner(glm::vec2* c) {
+        c[0] = Pos();
+        c[1] = top_left();
+        c[2] = top_right();
+        c[3] = bottom_left();
+    }
 
     void scale(glm::vec2 sc) {
         
@@ -52,9 +77,6 @@ extern GLuint WprojectionLoc;
 
 void setup_widgets();
 void draw_widgets();
-
-extern glm::vec2 xintercep(glm::vec2);
-extern glm::vec2 yintercep(glm::vec2);
 
 struct UiQuad {
 
@@ -128,15 +150,12 @@ struct UiQuad {
     glm::vec2& Edges() { return Data().edges; }
     glm::vec4& Color() { return Data().color; }
 
-    glm::vec2 top_left() { return Pos() + yintercep(Edges()); }
-    glm::vec2 top_right() { return Pos() + Edges(); }
-    glm::vec2 bottom_left() { return Pos() + xintercep(Edges()); }
+    glm::vec2 top_left() { return Data().top_left(); }
+    glm::vec2 top_right() { return Data().top_right(); }
+    glm::vec2 bottom_left() { return Data().bottom_left(); }
 
     void give_corner(glm::vec2* c) {
-        c[0] = Pos();
-        c[1] = top_left();
-        c[2] = top_right();
-        c[3] = bottom_left();
+        Data().give_corner(c);
     }
 
     void changePos(glm::vec2 v) { Pos() = v; }
@@ -207,6 +226,8 @@ struct UiBorder {
     }
 
     void init_sides() {
+        UiQuadData quad{ pos, corner, glm::vec4(0) };
+
         for (int i = 0; i < 2; i++) {
             for (int j = 0; j < 2; j++) {
 
@@ -214,7 +235,7 @@ struct UiBorder {
                 side_edge[i] = border_len;
                 side_edge *= 1 - 2 * j;
 
-                sides[2 * i + j].Pos() = pos + (float)j * corner;
+                sides[2 * i + j].Pos() = j ? quad.top_right() : quad.Pos();
                 sides[2 * i + j].Edges() = side_edge;
 
             }

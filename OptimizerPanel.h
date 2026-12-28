@@ -4,23 +4,6 @@
 
 extern ColorSlider clr_select;
 
-glm::vec2 intercep(glm::vec2 v, int i) {
-    glm::vec2 res = {};
-    res[i] = v[i];
-
-    return res;
-}
-
-glm::vec2 xintercep(glm::vec2 v) {
-    return intercep(v, 0);
-}
-
-glm::vec2 yintercep(glm::vec2 v) {
-    return intercep(v, 1);
-}
-
-
-
 constexpr int nooption = no_optimizer_types() - 1;
 constexpr float pnl_btn_height = 40.f;
 
@@ -122,7 +105,7 @@ struct OptionSelector : Button {
     void on_hover_enter() {
         selecting = true;
         //Button::on_hover_enter();
-        glm::vec2 optn_pos = Pos() + xintercep(Edges());
+        glm::vec2 optn_pos = bottom_left();
         update_option(type, optn_pos);
 
     }

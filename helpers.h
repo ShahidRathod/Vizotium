@@ -112,21 +112,21 @@ template<typename T1 ,typename T2>
 bool coinside(T1& elem1,T2& elem2) {
 
     glm::vec2 corners[4];
-    elem1.give_corners(corners);
-   
+    elem1.give_corner(corners);
+
+    glm::vec2 other[4];
+    elem2.give_corner(other);
+
+    glm::vec2 low = glm::min(
+        glm::min(other[0], other[1]),
+        glm::min(other[2], other[3]));
+    glm::vec2 high = glm::max(
+        glm::max(other[0], other[1]),
+        glm::max(other[2], other[3]));
+
     for (int c = 0; c < 4; c++) {
-
-        for (int i = 0; i < 2;i++) {
-
-            float low = elem2.Pos()[i];
-            float high = elem2.Pos()[i] + elem2.Edges()[i];
-
-            if (open_bound_UI(low, corners[c], high)) return true;
-
-        }
+        if (UIbound(low, corners[c], high)) return true;
     }
 
     return false;
-
-
 }
