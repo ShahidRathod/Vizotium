@@ -49,7 +49,7 @@ Ratio option_buttons_ratio(OptimizerType type) {
             
             options_type[k] = t;
             options_txt[k] = give_optimizer_string(t);
-            dbg(options_txt[k]);
+            //dbg(options_txt[k]);
             lens[k] = scale * (float)render_length_x(options_txt[k]);
             k++;
         }
@@ -113,33 +113,30 @@ struct OptionSelector : Button {
 
     OptimizerType type;
 
-
+    bool selecting = false;
     template<typename... Args>
     OptionSelector(Args... args) : Button(args...) {
         is_toggle = true;
     }
 
     void on_hover_enter() {
-        
+        selecting = true;
         //Button::on_hover_enter();
         glm::vec2 optn_pos = Pos() + xintercep(Edges());
         update_option(type, optn_pos);
 
     }
-
-   
-
-    void exit() {
-        //Button::exit();
-        set_active_all(options, false);
+    
+    bool contains_cursor() {
+    
+        return Button::contains_cursor() || (contains_cursor_all(options) && selecting);
     }
 
-    bool contains_cursor() {
+    void exit() {
 
-        bool optins = contains_cursor_all(options);
-        bool inp = Button::contains_cursor();
-
-        return optins || inp;
+        //Button::exit();
+        set_active_all(options, false);
+        selecting = false;
     }
 
     void on_click() {
@@ -213,9 +210,7 @@ struct OptimizerPanel : Interactable {
 
     glm::vec2 pos;
 
-    void pop_options() {
 
-    }
 
     void expand() {
         expanded = true;
@@ -232,7 +227,7 @@ struct OptimizerPanel : Interactable {
 
         set_active_all(false, frame, math_symbols);
         slider_action(false);
-        buttons[color_btn].button_toggle_on = false;
+        //buttons[color_btn].button_toggle_on = false;
         set_active_all(varibles, false);
 
     }
@@ -243,17 +238,26 @@ struct OptimizerPanel : Interactable {
 
     void on_hover_enter() {
         expand();
+        //collapse();
     }
 
     void exit() {
         collapse();
+        //expand();
     }
 
     bool contains_cursor() {
 
         bool over_buttons = contains_cursor_all(buttons);
+        bool over_options = contains_cursor_all(options);
+        bool over_frame = frame.contains_cursor();
+        bool over_name = name.contains_cursor();
+
+        dbg(over_buttons, over_options, over_frame, over_name, expanded);
+
         if (expanded) return
             over_buttons ||
+            over_options ||
             frame.contains_cursor() ||
             name.contains_cursor() ||
             (slider_open && clr_select.frame.contains_cursor());
@@ -285,11 +289,13 @@ struct OptimizerPanel : Interactable {
     }
 
     void update_interaction() {
-
+        
 
         name.update_interaction();
         update_interaction_all(varibles);
         Interactable::update_interaction();
+        
+        //say(mark);
 
 
         btn_pressed = false;
@@ -346,21 +352,6 @@ struct OptimizerPanel : Interactable {
 
                 break;
             }
-
-            for (int i = 0;i < nobuttons;i++) {
-                ImgButton& btn_i = buttons[i];
-
-                glm::vec2 pos = btn_i.Pos();
-                glm::vec2 edges = btn_i.Edges();
-
-                //dbg_iter(pos, 2);
-                //dbg_iter(edges, 2);
-
-                dbg(btn_i.is_active);
-
-            }
-
-            say(\n);
 
         }
 
@@ -765,7 +756,7 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
 
     name.type = t;
     collapse();
-
+    //expand();
 }
 
 
@@ -850,29 +841,23 @@ struct DropDown : Interactable {
         int selected;
         int active_panel;
         bool on_panels = contains_cursor_all(panels, active_panel);
-
         OptimizerPanel* active_pnl = nullptr;
 
         if (on_panels)   active_pnl = &panels[active_panel];;
 
         if (contains_cursor_all(options, selected) && uistate.click) {
 
-            //std::string str = give_optimizer_string(options_type[selected]);
-            //dbg(str);
-
-
             glm::vec2 pos = active_pnl->pos;
             active_pnl->Erase();
 
             *active_pnl = OptimizerPanel{ pos,options_type[selected] };
             active_pnl->expand();
-
+            active_pnl->name.selecting = true;
             //dbg_iter(active_pnl.frame.Color(), 4);
         }
 
 
-        for (int i = 0; i < panels.size(); i++)
-        {
+        for (int i = 0; i < panels.size(); i++) {
             Button& nme = panels[i].name;
             bool set_active_f = true;
             if (on_panels) {
@@ -883,7 +868,7 @@ struct DropDown : Interactable {
                 bool is_inside = open_bound_UI(active_pnl_end, y, active_pnl_st);
 
 
-                dbg(active_pnl_st, y, active_pnl_end);
+                //dbg(active_pnl_st, y, active_pnl_end);
 
                 if (i > active_panel && is_inside) 
                     nme.set_active(false);
