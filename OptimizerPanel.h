@@ -179,7 +179,7 @@ struct OptimizerPanel : Interactable {
     static constexpr int reset = 3;
     static constexpr int exit_btn = 4;
     static constexpr float collaped_h = pnl_btn_height;
-    static constexpr float width = nobuttons * pnl_btn_height;
+    static constexpr float width = (nobuttons - 1) * pnl_btn_height;
     static constexpr float formula_level_height = 35.f;
     static constexpr float line_text_border = 8.f;
 
@@ -202,8 +202,7 @@ struct OptimizerPanel : Interactable {
     bool slider_open = false;
     OptimizerType type;
 
-    bool measuring = false;
-    
+
     int optim_start, optim_end;
 
     glm::vec2 pos;
@@ -422,16 +421,14 @@ struct OptimizerPanel : Interactable {
         float h = formula_level_height;
         float y = (1 + texts.size()) * h;
 
+        glm::vec2 pos = name.Pos();
 
-        glm::vec2 pos = name.Pos() + line_text_border * glm::vec2(1, -1);
-        pos.y -= y;
+        pos += glm::vec2(line_text_border, -y);
 
         dbg_iter(pos, 2);
 
         float  w = render_length_x(str) * scale;
         glm::vec2 edges = { w,formula_level_height };
-
-        dbg(w);
 
         UiQuadData text_quad{
             pos,
@@ -440,8 +437,13 @@ struct OptimizerPanel : Interactable {
         };
 
         texts.emplace_back(text_quad, std::u32string(str), formula_text_clr);
+        int ret_indx = texts.size() - 1;
+        
+        texts[ret_indx].set_scale(scale);
 
-        return texts.size() - 1;
+        add_test_frame(text_quad);
+
+        return ret_indx;
     }
 
 
@@ -648,35 +650,62 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
     this->pos = pos;
     type = t;
 
-    measuring = true;
-   
+
+    
+    UiQuadData button_row{ pos,{ width,pnl_btn_height },button_clr };
+
+
+    Layout base_layout2{
+        Ratio{ 1 } * 2,
+        Ratio{ 1 } * 2,
+        { pos,{ 2 * width,2 * pnl_btn_height },button_clr }
+    };
+
+    Layout panel_layout{
+        Ratio{ 1 } * (nobuttons - 1) ,
+        Ratio{ 1 },
+        base_layout2.iterate()
+    };
+
+
+    auto make_button = [&](std::string name, bool iter = true) {
+        UiQuadData btn_rec = iter ? panel_layout.iterate() : panel_layout.currnt_quad;
+        return ImgButton{ btn_rec,
+            R"(button textures\)" + name + ".png" };
+
+        };
+
+    buttons[color_btn] = make_button("color icon");
+    buttons[play] = make_button("play");
+    buttons[play].set_active(false);
+    buttons[pause] = make_button("pause", false);
+    //buttons[pause].set_active(false);
+    buttons[reset] = make_button("reset");
+    buttons[exit_btn] = make_button("exit");
+    buttons[color_btn].is_toggle = true;
+
+    name = OptionSelector(
+        base_layout2.iterate(),
+        give_optimizer_string(type));
 
     build_formulas();
 
     float content_width = 0.f;
+
     for (auto& text : texts) {
         UiQuadData span = text.iter.text_span();
-        content_width = std::max(content_width, span.edges.x);
-
-        float ratio = text.field.edges.x;
-        if (ratio > 0.f && ratio <= 1.f)
-            content_width = std::max(content_width, span.edges.x / ratio);
+        content_width = std::max(std::max(content_width, span.edges.x), text.field.edges.x);
     }
 
+
     int levels = std::max<int>(1, texts.size());
-
-    texts.clear();
-    math_symbols.clear();
-
-    measuring = false;
-
     float frame_h = levels * formula_level_height;
     float frame_w = content_width;
 
     
-    auto frame_edges = glm::vec2(frame_w, frame_h) + line_text_border;
-
-    frame = UIFrame{ UiQuadData{ pos, frame_edges, button_clr } };
+    auto frame_edges = glm::vec2(frame_w + 2 * line_text_border * 0, frame_h);
+    
+    frame = UIFrame{ UiQuadData{ pos,frame_edges, button_clr } };
 
     glm::vec2 button_edges{ (nobuttons - 1) * pnl_btn_height, pnl_btn_height };
 
@@ -695,51 +724,19 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
 
     base_layout.iterate_apply_pos(frame);
 
-    name = OptionSelector(
+    /*name = OptionSelector(
         base_layout.iterate(),
         give_optimizer_string(type));
+        */
+
     name.type = t;
+
     glm::vec2 name_frame_shift{ button_edges.x, pnl_btn_height };
-    translate(name, name_frame_shift);
+    //translate(name, name_frame_shift);
     translate(frame, name_frame_shift);
 
-    build_formulas();
 
-    UiQuadData button_row = base_layout.iterate();
-    button_row.edges = button_edges;
-
-    Layout panel_layout{
-        Ratio{ 1 } * (nobuttons - 1),
-        Ratio{ 1 },
-        button_row
-    };
-
-    auto make_button = [&](std::string name, bool iter = true) {
-        UiQuadData btn_rec = iter ? panel_layout.iterate() : panel_layout.currnt_quad;
-        return ImgButton{ btn_rec,
-            R"(button textures\)" + name + ".png" };
-        
-        };
-
-    buttons[color_btn] = make_button("color icon");
-    buttons[play] = make_button("play");
-    buttons[play].set_active(false);
-    buttons[pause] = make_button("pause", false);
-    //buttons[pause].set_active(false);
-    buttons[reset] = make_button("reset");
-    buttons[exit_btn] = make_button("exit");
-    buttons[color_btn].is_toggle = true;
     collapse();
-
-    /*for (auto& b : buttons)
-    {
-        for (auto& s : b.sides)
-        {
-            s.Color() = {};
-        }
-    }*/
-
-    // options button
 
 }
 

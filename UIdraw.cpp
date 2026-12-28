@@ -30,8 +30,17 @@ UIFrame test_frame;
 
 void add_test_frame(UiQuadData quad) {
 
+    /*for (int i = 0; i < 2;i++) {
+        float x = quad.pos[i] - quad.edges[i];
+        if (x < 0) {
+            quad.pos[i] = quad.edges[i];
+            quad.edges[i] -= x;
+        }
+    }*/
+
     //UiQuadData test_quad = test.field;
     //quad.color = button_clr;
+    quad.color = {};
     test_frame = UIFrame{ quad };
 
 }
