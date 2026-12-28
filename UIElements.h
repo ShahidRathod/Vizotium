@@ -180,6 +180,7 @@ struct Button : Interactable, Label {
         if (is_toggle) button_toggle_on ^= 1;
     }
 
+
     bool is_toggle_on() {
         return is_toggle && button_toggle_on;
     }
@@ -330,7 +331,7 @@ struct TextInput : Button {
 
             if (text32.size() != 0) {
 
-                dbg(backspace_delay);
+                //dbg(backspace_delay);
                 PROCESS(KEY_BACKSPACE,
 
                     new_text.pop_back(); backspace_delay = 50,
@@ -342,8 +343,8 @@ struct TextInput : Button {
                 chars_pressed.begin(), chars_pressed.end(),
                 std::back_inserter(new_text));
             if (new_text != text32) changeText(new_text);
-            dbg(taking_input, to8(text32), to8(new_text),
-                chars_pressed);
+            //dbg(taking_input, to8(text32), to8(new_text),
+                //chars_pressed);
 
             PROCESS(KEY_ESCAPE,
                 out_click(); revert(),
@@ -403,36 +404,25 @@ struct NumInputs : TextInput {
     }
 
 
+    void changeText(std::string str) override {
+        float parsed = 0.f;
+        if (parse_float_full(str, parsed) || str.size()==0) {
+            value = parsed;
+            dbg(value);
+            TextInput::changeText(str);
+        }
+    }
+
+    void changeText(std::u32string str) override {
+        changeText(to8(str));
+    }
+
     void change_value(float v) {
-        
-        changeText( std::format("{:.4f}", v));
+        TextInput::changeText(std::format("{:.4f}", v));
         value = v;
     }
 
-    void change_value(std::string val) {
-
-        changeText(val);
-        float parsed = 0.f;
-        if (parse_float_full(to8(text32), parsed))
-            value = parsed;
-        else
-            changeText(prev_text);
-
-
-    }
-    
-    void update_interaction() {
-        TextInput::update_interaction();
-        if (inp_txt_changed) change_value(to8(text32));
-    }
-
-
-    void out_click() {
-        if (!taking_input) return;
-        change_value(to8(text32));
-        TextInput::out_click();
-    }
-
+      
 };
 
 
@@ -581,8 +571,6 @@ struct Slider : Interactable {
             inp.changeBorderColor(glm::vec4(0));
             inp.changeColor(glm::vec4(0));
             };
-
-        
 
         min_l = NumInputs(labels_layout.iterate(), "0");
         min_sep = TextField(labels_layout.iterate(), "<");

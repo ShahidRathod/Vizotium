@@ -109,54 +109,59 @@ void update_option(OptimizerType t,glm::vec2 pos) {
 
 
 
-struct OptionSelector : TextInput {
+struct OptionSelector : Button {
 
     OptimizerType type;
 
 
     template<typename... Args>
-    OptionSelector(Args... args) : TextInput(args...) {
-
+    OptionSelector(Args... args) : Button(args...) {
+        is_toggle = true;
     }
 
     void on_hover_enter() {
-
-        if (!taking_input) TextInput::on_hover_enter();
-        glm::vec2 pos = Pos();
-        pos.x += Edges().x;
-        update_option(type, pos);
+        
+        //Button::on_hover_enter();
+        glm::vec2 optn_pos = Pos() + xintercep(Edges());
+        update_option(type, optn_pos);
 
     }
 
-    void out_click() {
-        if (taking_input) {
-            Button::exit();
-            exit_input();
-        }
-    }
+   
 
     void exit() {
-        TextInput::exit();
+        //Button::exit();
         set_active_all(options, false);
     }
 
     bool contains_cursor() {
 
-        if (!is_active) return false;
-        int indx;
+        bool optins = contains_cursor_all(options);
+        bool inp = Button::contains_cursor();
 
-        bool optins = contains_cursor_all(options, indx);
-        bool inp = TextInput::contains_cursor();
-        //dbg(optins, inp);
         return optins || inp;
+    }
+
+    void on_click() {
+
+        Button::on_click();
+        dbg(is_toggle, button_toggle_on);
+
+        glm::vec4& c = Color();
+
+        if (button_toggle_on) Button::on_hover_enter();
+        else Button::exit();
+
+        dbg_iter(c, 4);
+
     }
 
 
     void update_interaction() {
 
-        TextInput::update_interaction();
-        int indx;
+        Button::update_interaction();
 
+        int indx;
         if (is_active && 
             contains_cursor_all(options, indx) && 
             uistate.click) {
@@ -166,6 +171,7 @@ struct OptionSelector : TextInput {
 
     }
 };
+
 
 
 struct OptimizerPanel : Interactable {
@@ -219,9 +225,12 @@ struct OptimizerPanel : Interactable {
     }
 
     void collapse() {
+
         expanded = false;
 
-        set_active_all(false, frame, name, math_symbols);
+        if (!name.button_toggle_on)  name.set_active(false);
+
+        set_active_all(false, frame, math_symbols);
         slider_action(false);
         buttons[color_btn].button_toggle_on = false;
         set_active_all(varibles, false);
@@ -241,24 +250,15 @@ struct OptimizerPanel : Interactable {
     }
 
     bool contains_cursor() {
-        bool over_buttons = false;
 
-        for (auto& b : buttons) {
-            if (b.contains_cursor()) {
-                over_buttons = true;
-                break;
-            }
-        }
-
-        bool nme = name.contains_cursor();
-        //dbg(nme);
+        bool over_buttons = contains_cursor_all(buttons);
         if (expanded) return
             over_buttons ||
             frame.contains_cursor() ||
-            nme||
+            name.contains_cursor() ||
             (slider_open && clr_select.frame.contains_cursor());
 
-        return over_buttons;
+        return over_buttons || (name.button_toggle_on && name.contains_cursor());
 
     }
 
@@ -277,16 +277,20 @@ struct OptimizerPanel : Interactable {
         translate_y(frame, h);
         translate_y(name, h);
         translate_texts({ 0.f, h });
+
+        for (auto& v : varibles)
+        {
+            translate_y(v,h);
+        }
     }
 
     void update_interaction() {
 
 
         name.update_interaction();
+        update_interaction_all(varibles);
         Interactable::update_interaction();
 
-
-        for (auto& b : varibles) b.update_interaction();
 
         btn_pressed = false;
         if (uistate.click &&
@@ -387,12 +391,19 @@ struct OptimizerPanel : Interactable {
         {
             translate(v, t);
         }
+
         translate_texts(t);
 
         for (auto& b : buttons)
         {
             translate(b, t);
         }
+
+        for (auto& v : varibles)
+        {
+            translate(v, t);
+        }
+
     }
 
 
@@ -475,7 +486,7 @@ struct OptimizerPanel : Interactable {
 
  
     
-    void add_variable(const char32_t* chr) {
+    void add_variable(const char32_t* chr,float val) {
 
         std::u32string str;
         str += chr;
@@ -483,16 +494,29 @@ struct OptimizerPanel : Interactable {
 
         int text = add_formula_text(str.c_str());
 
-        float len = render_length_x(str);
+        auto span = texts[text].iter.text_span();
 
-        //glm::vec2 pos = texts[text].iter.pos;
-        //pos.x = 0;
-        //texts[text].changePos(pos);
+        //add_test_frame(span);
+
+        float offset = 5.f;
+
+        span.pos.x += (span.edges.x + offset);
+        
+
+        float inp_h = 20;
+        span.edges = { inp_h * 4,inp_h };
+        
+        //add_test_frame(span);
+
+        NumInputs inp{ span ,""};
+        inp.change_value(val);
+        varibles.push_back(inp);
+        
     }
 
     void build_plain_formula() {
 
-        add_variable(UNI_BETA);
+        add_variable(UNI_ETA, 0.001);
 
         int text_indx = add_formula_text(
             UNI_THETA UNI_SUB_T UNI_SUB_PLUS UNI_SUB_1
@@ -505,6 +529,10 @@ struct OptimizerPanel : Interactable {
 
     void build_adam_formula() {
 
+        add_variable(UNI_BETA UNI_SUB_1, 0.9);
+        add_variable(UNI_BETA UNI_SUB_2, 0.999);
+        add_variable(UNI_EPSILON, 1e-8);
+        add_variable(UNI_ETA, 0.001);
 
         add_formula_text(
             U"g" UNI_SUB_T U" = " UNI_NABLA U"L(" UNI_THETA UNI_SUB_T U")");
@@ -517,7 +545,6 @@ struct OptimizerPanel : Interactable {
             U"v" UNI_SUB_T U" = " UNI_BETA UNI_SUB_2 U" v" UNI_SUB_T UNI_SUB_MINUS UNI_SUB_1
             U" + (1 - " UNI_BETA UNI_SUB_2 U") g" UNI_SUB_T UNI_SUPER_2);
 
-        add_formula_text(UNI_BETA " = ");
         // m_hat_t = m_t / (1 - beta_1^t)
 
         int numr = add_formula_text(U"m = m");
@@ -575,6 +602,10 @@ struct OptimizerPanel : Interactable {
     }
 
     void build_rms_formula() {
+        add_variable(UNI_BETA, 0.9);
+        add_variable(UNI_EPSILON, 1e-8);
+        add_variable(UNI_ETA, 0.001);
+
         // g_t = nabla L(theta_t)
         add_formula_text(
             U"g" UNI_SUB_T U" = " UNI_NABLA U"L(" UNI_THETA UNI_SUB_T U")");
@@ -600,6 +631,9 @@ struct OptimizerPanel : Interactable {
     }
 
     void build_adagrad_formula() {
+        add_variable(UNI_EPSILON, 1e-8);
+        add_variable(UNI_ETA, 0.001);
+
         // g_t = nabla L(theta_t)
         add_formula_text(
             U"g" UNI_SUB_T U" = " UNI_NABLA U"L(" UNI_THETA UNI_SUB_T U")");
@@ -624,6 +658,9 @@ struct OptimizerPanel : Interactable {
     }
 
     void build_momentum_formula() {
+        add_variable(UNI_BETA, 0.9);
+        add_variable(UNI_ETA, 0.001);
+
         // g_t = nabla L(theta_t)
         add_formula_text(
             U"g" UNI_SUB_T U" = " UNI_NABLA U"L(" UNI_THETA UNI_SUB_T U")");
@@ -646,6 +683,8 @@ struct OptimizerPanel : Interactable {
 
         math_symbols.draw();
         draw_all(buttons);
+        draw_all(varibles);
+
 
     }
 };
@@ -692,6 +731,8 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
         give_optimizer_string(type));
 
 
+    frame = UIFrame{ {} };
+
     build_formulas();
 
     float content_width = 0.f;
@@ -699,9 +740,8 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
 
     for (auto& text : texts) {
         UiQuadData span = text.iter.text_span();
-
         content_width = std::max(content_width, st + span.edges.x);
-        add_test_frame(span);
+        //add_test_frame(span);
     }
 
     content_width -= st;
@@ -712,14 +752,17 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
     float frame_w = content_width;
 
     
-    auto frame_edges = glm::vec2(frame_w + 2 * line_text_border, -frame_h);
+    auto frame_edges = glm::vec2(frame_w + 2 * line_text_border, frame_h);
     
     panel_span = base_layout2.iterate_n(2);
     panel_span.edges = frame_edges;
+    translate_y(panel_span, -(pnl_btn_height + frame_h));
+    frame.Data() = panel_span;
 
-    frame = UIFrame{ panel_span };
+    //add_test_frame(frame.Data());
 
-    translate_y(frame, -pnl_btn_height);
+    //translate_y(frame, -pnl_btn_height);
+
     name.type = t;
     collapse();
 

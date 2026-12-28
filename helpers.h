@@ -29,6 +29,7 @@ void translate_x(T& elem, float x) {
     translate(elem, glm::vec2{ x,0 });
 }
 
+
 template< typename T>
 void translate_y(T& elem, float y) {
     translate(elem, glm::vec2{ 0,y });
@@ -79,6 +80,12 @@ static bool contains_cursor_all(T& elems, int& indx) {
 }
 
 
+template<typename T>
+static bool contains_cursor_all(T& elems) {
+    int x;
+    return contains_cursor_all(elems, x);
+}
+
 template<typename... Args>
 void draw_all(Args&... args) {
     (args.draw(), ...);
@@ -98,4 +105,5 @@ template<typename... Args>
 void update_interaction_all(Args&... args) {
     (args.update_interaction(), ...);
 }
+
 

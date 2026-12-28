@@ -188,12 +188,12 @@ struct TextField {
     // the changeText is not called on any object of 
     // TexFiled's on which SpclSymbs are drawn 
 
-    void changeText(std::string str) {
+    virtual void changeText(std::string str) {
         text32 = to32(str);
         iter = CharIter(field.pos, field.edges, text32); 
     }
 
-    void changeText(std::u32string str) {
+    virtual void changeText(std::u32string str) {
         text32 = std::move(str);
         iter = CharIter(field.pos, field.edges, text32);
     }
