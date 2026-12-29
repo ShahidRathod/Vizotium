@@ -50,21 +50,18 @@ struct UiQuadData {
         c[3] = bottom_left();
     }
 
-    void scale(glm::vec2 sc) {
+
+    void re_scale(glm::vec2 sc) {
         
         glm::vec2 new_edges = edges * sc;
         glm::vec2 inc = new_edges - edges;
         pos -= inc / 2.f;
 
         edges = new_edges;
+
     }
 
-    void scale_x(float x) {
-        scale({ x,1 });
-    }
-    void sacle_y(float y) {
-        scale({ 1,y });
-    }
+
 };
 
 extern PersistantVBO<widgets_n, UiQuadData> widget_vbo;
@@ -158,6 +155,19 @@ struct UiQuad {
         Data().give_corner(c);
     }
 
+    virtual void after_sacle_callback() {}
+    
+    void re_scale_quad(glm::vec2 x) {
+        Data().re_scale(x);
+        after_sacle_callback();
+
+    }
+
+    void re_scale_quad(float x) { 
+        re_scale_quad(glm::vec2(x)); 
+    }
+
+ 
     void changePos(glm::vec2 v) { Pos() = v; }
     void changeEdges(glm::vec2 v) { Edges() = v; }
     void changeColor(glm::vec4 v) { Color() = v; }
@@ -224,6 +234,7 @@ struct UiBorder {
             sides[i].changeColor(color);
         }
     }
+
 
     void init_sides() {
         UiQuadData quad{ pos, corner, glm::vec4(0) };

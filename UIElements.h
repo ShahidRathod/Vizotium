@@ -22,6 +22,12 @@ struct UIFrame : UiQuad, UiBorder {
         UiQuad(recb) {
     }
 
+    void after_sacle_callback() {
+        UiBorder::changePos(Pos());
+        UiBorder::changeEdges(Edges());
+
+    }
+
     void changePos(glm::vec2 pos) {
         UiQuad::changePos(pos);
         UiBorder::changePos(pos);
@@ -73,6 +79,12 @@ struct Label : UIFrame, TextField {
     void changeEdges(glm::vec2 edge) {
         UIFrame::changeEdges(edge);
         TextField::changeEdges(edge);
+    }
+
+    void after_sacle_callback() override {
+        UIFrame::after_sacle_callback();
+        TextField::changePos(Pos());
+        TextField::changeEdges(Edges());
     }
 
     void Erase() {
@@ -691,7 +703,7 @@ struct ColorSlider : Track {
     ColorSlider(UiQuadData quad) : Track(quad) {
         frame = UIFrame{ quad };
 
-        thumb.changeEdges(glm::vec2(thumb.Edges().x / 4, thumb.Edges().y));
+        thumb.re_scale_quad(glm::vec2(0.25f, 1.f));
 
         for (int i = 0; i < px_size; i++)
         {

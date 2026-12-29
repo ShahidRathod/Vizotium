@@ -477,21 +477,21 @@ struct OptimizerPanel : Interactable {
 
 
     }
+    
 
-    UiQuadData line_quad (glm::vec2 pos, const char32_t** str) {
+    UiQuadData line_quad (glm::vec2 pos, const char32_t* str,int line_no) {
 
         float scale = formula_level_height * 0.8f / font_height;
 
         float h = formula_level_height;
-        float y = (1 + texts.size()) * h;
-
+        float y = (1 + line_no) * h;
 
         pos += glm::vec2(line_text_border, -y);
 
         dbg_iter(pos, 2);
 
-        float  w = render_length_x(str[0]) * scale;
-
+        float  w = render_length_x(str) * scale;
+        
         glm::vec2 edges = { w,formula_level_height };
 
         return UiQuadData{
@@ -500,14 +500,33 @@ struct OptimizerPanel : Interactable {
             {}
         };
 
+
+    }
+
+
+    void line_quad_multi 
+    (UiQuadData* res, glm::vec2 pos,const char32_t** str,float offset,int len,int line_no) {
+        
+        float pos_x = 0;
+        for (int i = 0; i < len; i++)
+        {
+            res[i] = line_quad(pos, str[i], line_no);
+            res[i].Pos().x+= pos_x;
+            pos_x += res[i].Edges().x + offset;
+            
+        }
     }
 
     int add_formula_text(const char32_t* str) {
 
+
         float scale = formula_level_height * 0.8f / font_height;
 
-        const char32_t* str_lst[] = {str};
-        texts.emplace_back(line_quad(name.Pos(), { str_lst}), std::u32string(str), formula_text_clr);
+        texts.emplace_back(
+            line_quad(name.Pos(), str, texts.size()),
+            std::u32string(str),
+            formula_text_clr);
+
         int ret_indx = texts.size() - 1;
         
         texts[ret_indx].set_scale(scale);
@@ -517,28 +536,6 @@ struct OptimizerPanel : Interactable {
         return ret_indx;
     }
 
-
-    void build_formulas() {
-        switch (type) {
-        case OptimizerType::Plain:
-            build_plain_formula();
-            break;
-        case OptimizerType::Adam:
-            build_adam_formula();
-            break;
-        case OptimizerType::Rms:
-            build_rms_formula();
-            break;
-        case OptimizerType::AdaGrad:
-            build_adagrad_formula();
-            break;
-        case OptimizerType::Momentum:
-            build_momentum_formula();
-            break;
-        default:
-            break;
-        }
-    }
 
  
     
@@ -566,14 +563,18 @@ struct OptimizerPanel : Interactable {
         inp.change_value(val);
         varibles.push_back(inp);
 
+        inp.re_scale_quad(1);
+
         return static_cast<int>(varibles.size()) - 1;
     }
+
 
     int add_variable(const char32_t* chr, float val) {
         std::u32string str = chr;
         str += U" = ";
         return add_variable_hlpr(str.c_str(), val);
     }
+
 
     void make_epsilon(float mantissa = default_epsilon_mantisa, float exponent = default_epsilon_exp) {
         std::u32string first_half = UNI_EPSILON U" = ";
@@ -587,6 +588,30 @@ struct OptimizerPanel : Interactable {
         epsilon_exp_indx = add_variable_hlpr(full.c_str(), exponent);
 
     }
+
+
+    void build_formulas() {
+        switch (type) {
+        case OptimizerType::Plain:
+            build_plain_formula();
+            break;
+        case OptimizerType::Adam:
+            build_adam_formula();
+            break;
+        case OptimizerType::Rms:
+            build_rms_formula();
+            break;
+        case OptimizerType::AdaGrad:
+            build_adagrad_formula();
+            break;
+        case OptimizerType::Momentum:
+            build_momentum_formula();
+            break;
+        default:
+            break;
+        }
+    }
+
 
     float get_variable_value(int indx) const {
         if (indx < 0 || indx >= static_cast<int>(varibles.size()))
