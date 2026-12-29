@@ -13,11 +13,13 @@ struct CharIter {
     std::vector <Character> chrs_glyph;
     glm::vec2 pos, edges, txt_cusr;
 
+    bool is_resizable = false;
+
     CharIter() {}
 
 
     void init_texture_spec(glm::vec2 p, glm::vec2 e, float fixed_scale = 0.f) {
-        
+
         pos = p;
         edges = e;
 
@@ -28,7 +30,8 @@ struct CharIter {
         float rendr_len = render_length_x(chrs_glyph);
         float len = rendr_len * scale;
 
-        if (fixed_scale <= 0.f && len > tedge.x) {
+
+        if (!is_resizable && fixed_scale <= 0.f && len > tedge.x) {
             scale = tedge.x / rendr_len;
             len = rendr_len * scale;
         }
@@ -126,7 +129,7 @@ struct CharIter {
 struct TextField {
     std::u32string text32;
     glm::vec4 text_clr = glm::vec4(1);
-    UiQuadData field; 
+    UiQuadData field;
 
     bool active = true;
 
@@ -134,8 +137,9 @@ struct TextField {
 
 
     TextField() {}
-    
+
     void init_render_spec() {
+
         iter.init_texture_spec(field.pos, field.edges);
     }
 
@@ -143,14 +147,14 @@ struct TextField {
         iter.init_texture_spec(field.pos, field.edges, scale);
     }
 
-  
+
 
     Character& text_glyph(int i) {
         return iter.chrs_glyph[i];
     }
 
     Character& real_glyph(int i) {
-        return Characters[text32[i]] ;
+        return Characters[text32[i]];
     }
 
     TextField(
@@ -188,15 +192,20 @@ struct TextField {
     // the changeText is not called on any object of 
     // TexFiled's on which SpclSymbs are drawn 
 
-    virtual void changeText(std::string str) {
+    virtual void changeText_callback() {
+        say(changeText_callback);
+    }
 
+    virtual void changeText(std::string str) {
         text32 = to32(str);
         iter = CharIter(field.pos, field.edges, text32); 
+        changeText_callback();
     }
 
     virtual void changeText(std::u32string str) {
         text32 = std::move(str);
         iter = CharIter(field.pos, field.edges, text32);
+        changeText_callback();
     }
 
     void changePos(glm::vec2 pos) {
@@ -206,6 +215,7 @@ struct TextField {
     }
 
     void changeEdges(glm::vec2 e) {
+
         field.edges = e;
         init_render_spec();
     }

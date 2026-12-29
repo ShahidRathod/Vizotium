@@ -557,10 +557,10 @@ struct OptimizerPanel : Interactable {
 
 
         varibles.emplace_back(quads[1], "");
-        
-        glm::vec2 edges = varibles.back().Edges();
-        
-        varibles.back().re_scale_quad({ 1,0.75 });
+        NumInputs& var = varibles.back();
+        var.iter.is_resizable = true;
+        var.re_scale_quad({ 1,0.75 });
+        var.change_value(val);
 
         return static_cast<int>(varibles.size()) - 1;
     }
@@ -574,6 +574,7 @@ struct OptimizerPanel : Interactable {
 
 
     void make_epsilon(float mantissa = default_epsilon_mantisa, float exponent = default_epsilon_exp) {
+
         std::u32string first_half = UNI_EPSILON U" = ";
 
         epsilon_mantisa_indx = add_variable_hlpr(first_half.c_str(), mantissa);

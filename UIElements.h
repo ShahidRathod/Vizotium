@@ -279,6 +279,8 @@ struct TextInput : Button {
     inline static int backspace_delay = 50;
    
     bool inp_txt_changed = false;
+    float default_quad_len_x;
+    //bool is_resizable = false;
 
     TextInput() {}
 
@@ -295,8 +297,19 @@ struct TextInput : Button {
     template<typename... Args>
     TextInput(Args... args) : Button(args...) {
         prev_text = text32;
+        default_quad_len_x = Edges().x;
     }
 
+    void changeText_callback() {
+
+
+        float x = render_length_x(text32) * (Edges().y * (0.9) / font_height);
+        
+        dbg(iter.is_resizable, x, default_quad_len_x);
+        if (x > default_quad_len_x) {
+            changeEdges(glm::vec2(x, Edges().y));
+        }
+    }
 
     void enter_input() {
         taking_input = true;
@@ -304,7 +317,7 @@ struct TextInput : Button {
         Color() = glm::vec4(1);
     }
 
-    void exit_input() {
+    virtual void exit_input() {
         taking_input = false;
         inp_txt_changed = true;
         if (is_cursr_in)
@@ -435,10 +448,9 @@ struct NumInputs : TextInput {
         TextInput::on_click();
     }
 
-
     void changeText(std::string str) override {
         float parsed = 0.f;
-        if (parse_float_full(str, parsed) || str.size()==0) {
+        if (parse_float_full(str, parsed) || str.size()<=1) {
             value = parsed;
             dbg(value);
             TextInput::changeText(str);
@@ -449,12 +461,31 @@ struct NumInputs : TextInput {
         changeText(to8(str));
     }
 
+    void exit_input() override {
+        TextInput::exit_input();
+
+        bool is_decimal = (text32.find(U'.') != std::u32string::npos);
+
+        while (!text32.empty() && text32.back() == U'0') {
+            text32.pop_back();
+        }
+        
+        if (!text32.empty() && text32.back() == U'.') {
+            text32.pop_back();
+        }
+        
+        TextField::changeText(text32);
+
+    }
+
+
     void change_value(float v) {
         TextInput::changeText(std::format("{:.4f}", v));
+        //dbg((char)text32.back());
         value = v;
     }
 
-      
+
 };
 
 
