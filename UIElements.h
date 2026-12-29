@@ -13,45 +13,75 @@
 #include "special_chars.h"
 
 
-struct UIFrame : UiQuad, UiBorder {
+struct UIFrame : UiQuad {
+
+    constexpr static int left = 0;
+    constexpr static int top = 1;
+    constexpr static int right = 2;
+    constexpr static int bottom = 3;
+
+    std::array<UiQuad, 4> border;
+    float border_len = 1;
 
     UIFrame() {}
 
-    UIFrame(UiQuadData recb, float border = 1) :
-        UiBorder(recb.pos, recb.edges, border),
-        UiQuad(recb) {
+
+
+    void init_sides() {
+        UiQuadData quad{ Pos(), Edges(), glm::vec4(0) };
+
+        for (int i = 0; i < 2; i++) {
+            for (int j = 0; j < 2; j++) {
+
+                glm::vec2 side_edge = Edges();
+                side_edge[i] = border_len;
+                side_edge *= 1 - 2 * j;
+
+                border[2 * i + j].Pos() = j ? quad.top_right() : quad.Pos();
+                border[2 * i + j].Edges() = side_edge;
+
+            }
+        }
     }
 
-    void after_sacle_callback() {
-        UiBorder::changePos(Pos());
-        UiBorder::changeEdges(Edges());
+    UIFrame(UiQuadData recb, float border = 1) : UiQuad(recb) {
+        border_len = border;
 
+        for (int i = 0; i < 4; i++)
+        {
+            this->border[i] = UiQuadData{ glm::vec2(0), glm::vec2(0), glm::vec4(1) };
+        }
+
+        init_sides();
     }
 
-    void changePos(glm::vec2 pos) {
-        UiQuad::changePos(pos);
-        UiBorder::changePos(pos);
+    void changeBorderColor(glm::vec4 color) {
+        for (int i = 0; i < 4; i++) {
+            border[i].changeColor(color);
+        }
     }
 
-    void changeEdges(glm::vec2 edges) {
-        UiQuad::changeEdges(edges);
-        UiBorder::changeEdges(edges);
+    void data_change_callback() override {
+        init_sides();
     }
 
     void set_active(bool v) {
         UiQuad::set_active(v);
-        UiBorder::set_active(v);
+        set_active_all(border, v);
     }
 
     void Erase() {
         UiQuad::Erase();
-        UiBorder::Erase();
+        Erase_all(border);
     }
     
 };
 
 
 struct Label : UIFrame, TextField {
+
+    using UIFrame::changePos;
+    using UIFrame::changeEdges;
 
     Label() {}
 
@@ -70,17 +100,6 @@ struct Label : UIFrame, TextField {
         if (is_active) TextField::draw();
     }
 
-    void changePos(glm::vec2 pos) {
-
-        UIFrame::changePos(pos);
-        TextField::changePos(pos);
-    }
-
-    void changeEdges(glm::vec2 edge) {
-        UIFrame::changeEdges(edge);
-        TextField::changeEdges(edge);
-    }
-
     void Erase() {
         UIFrame::Erase();
     }
@@ -91,12 +110,10 @@ struct Label : UIFrame, TextField {
         TextField::set_active(a);
     }
 
-    void after_sacle_callback() {
-        UIFrame::after_sacle_callback();
-        TextField::changePos(Pos());
-        TextField::changeEdges(Edges());
-
-
+    void data_change_callback() override {
+        UIFrame::data_change_callback();
+        field = Data();
+        init_render_spec();
     }
 
 };

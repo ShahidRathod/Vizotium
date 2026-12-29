@@ -155,11 +155,11 @@ struct UiQuad {
         Data().give_corner(c);
     }
 
-    virtual void after_sacle_callback() {}
+    virtual void data_change_callback() {}
     
     void re_scale_quad(glm::vec2 x) {
         Data().re_scale(x);
-        after_sacle_callback();
+        data_change_callback();
 
     }
 
@@ -168,8 +168,8 @@ struct UiQuad {
     }
 
  
-    void changePos(glm::vec2 v) { Pos() = v; }
-    void changeEdges(glm::vec2 v) { Edges() = v; }
+    void changePos(glm::vec2 v) { Pos() = v; data_change_callback(); }
+    void changeEdges(glm::vec2 v) { Edges() = v; data_change_callback(); }
     void changeColor(glm::vec4 v) { Color() = v; }
 
 
@@ -209,81 +209,6 @@ struct UiQuad {
 
 // Draws a colored box and its four border sides. Text lives in a separate
 // TextField, so a frame can exist without any text.
-
-
-
-
-struct UiBorder {
-
-    constexpr static int left = 0;
-    constexpr static int top = 1;
-    constexpr static int right = 2;
-    constexpr static int bottom = 3;
-
-
-    std::array<UiQuad, 4>sides;
-    glm::vec2 corner;
-    float border_len;
-    glm::vec2 pos;
-    UiBorder() {}
-
-
-
-    void changeBorderColor(glm::vec4 color) {
-        for (int i = 0; i < 4; i++) {
-            sides[i].changeColor(color);
-        }
-    }
-
-
-    void init_sides() {
-        UiQuadData quad{ pos, corner, glm::vec4(0) };
-
-        for (int i = 0; i < 2; i++) {
-            for (int j = 0; j < 2; j++) {
-
-                glm::vec2 side_edge = corner;
-                side_edge[i] = border_len;
-                side_edge *= 1 - 2 * j;
-
-                sides[2 * i + j].Pos() = j ? quad.top_right() : quad.Pos();
-                sides[2 * i + j].Edges() = side_edge;
-
-            }
-        }
-    }
-
-    void changePos(glm::vec2 new_pos) {
-        pos = new_pos;
-        init_sides();
-    }
-
-    void changeEdges(glm::vec2 new_edge) {
-        corner = new_edge;
-        init_sides();
-    }
-
-    void set_active(bool v) {
-        set_active_all(sides, v);
-    }
-
-    void Erase() {
-        Erase_all(sides);
-    }
-
-    UiBorder(glm::vec2 pos_, glm::vec2 corner_, float border) {
-        pos = pos_;
-        corner = corner_;
-        border_len = border;
-
-        for (int i = 0; i < 4; i++)
-        {
-            sides[i] = UiQuadData{ glm::vec2(0),glm::vec2(0),glm::vec4(1) };
-        }
-
-        init_sides();
-    }
-};
 
 
 
