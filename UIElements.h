@@ -312,6 +312,9 @@ struct TextInput : Button {
     }
 
     void enter_input() {
+
+
+
         taking_input = true;
         invert_color(text_clr);
         Color() = glm::vec4(1);
