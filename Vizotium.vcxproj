@@ -186,7 +186,9 @@
     <ClInclude Include="helpers.h" />
     <ClInclude Include="Layout.h" />
     <ClInclude Include="OpenGLSetup.h" />
+    <ClInclude Include="Optimizer.h" />
     <ClInclude Include="OptimizerPanel.h" />
+    <ClInclude Include="parameters.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="parser_errors.h" />
     <ClInclude Include="ShaderLoader.h" />

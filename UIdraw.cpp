@@ -45,6 +45,9 @@ void add_test_frame(UiQuadData quad) {
 
 }
 
+extern void setup_save_reset_btn();
+
+
 void UI_setup() {
 
     init_quad();
@@ -123,6 +126,7 @@ void UI_setup() {
 
 
     setup_options();
+    setup_save_reset_btn();
     
 }
 

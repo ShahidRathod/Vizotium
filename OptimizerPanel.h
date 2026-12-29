@@ -1,6 +1,9 @@
 #pragma once
 
 #include "UIElements.h"
+#include "parameters.h"
+#include "Optimizer.h"
+
 
 extern ColorSlider clr_select;
 
@@ -152,6 +155,22 @@ struct OptionSelector : Button {
     }
 };
 
+Button param_save_btn, param_reset_btn;
+TextField param_status;
+
+void setup_save_reset_btn() {
+    UiQuadData d = {};
+
+    param_save_btn = Button(d, "Save");
+    param_reset_btn = Button(d, "Reset");
+    param_status = TextField(d, "");
+
+    set_active_all(false,
+        param_reset_btn,
+        param_save_btn,
+        param_status);
+
+}
 
 
 struct OptimizerPanel : Interactable {
@@ -179,15 +198,21 @@ struct OptimizerPanel : Interactable {
     UIFrame frame;
     OptionSelector name;
     std::vector<NumInputs> varibles;
+
     int epsilon_mantisa_indx = -1;
     int epsilon_exp_indx = -1;
     int eta_indx = -1;
     int beta_indx = -1;
     int beta1_indx = -1;
     int beta2_indx = -1;
+
+    OptimizerParams params;
+    std::vector<Optimizer> optimizers;
     std::vector <TextField> texts;
     MathSymbols math_symbols;
     std::array <ImgButton, nobuttons> buttons;
+
+    UiQuadData save_btn_quad, reset_btn_quad;
 
     bool batched = false;
     bool expanded = false;
@@ -200,6 +225,49 @@ struct OptimizerPanel : Interactable {
     glm::vec2 pos;
 
 
+    void set_param(int indx, float val) {
+        if (indx < 0 || indx >= varibles.size()) return;
+
+        varibles[indx].change_value(val);
+
+        if (indx == epsilon_mantisa_indx) params.epsilon_mantisa = val;
+        else if (indx == epsilon_exp_indx) params.epsilon_exp = val;
+        else if (indx == eta_indx) params.eta = val;
+        else if (indx == beta_indx) params.beta = val;
+        else if (indx == beta1_indx) params.beta1 = val;
+        else if (indx == beta2_indx) params.beta2 = val;
+    }
+
+    void save_params() {
+
+        OptimizerParams& next = params;
+
+        next.epsilon_mantisa = get_variable_value(epsilon_mantisa_indx);
+        next.epsilon_exp = get_variable_value(epsilon_exp_indx);
+        next.eta = get_variable_value(eta_indx);
+        next.beta = get_variable_value(beta_indx);
+        next.beta1 = get_variable_value(beta1_indx);
+        next.beta2 = get_variable_value(beta2_indx);
+
+        commit_params();
+    }
+
+    void reset_params() {
+        set_param(epsilon_mantisa_indx, default_epsilon_mantisa);
+        set_param(epsilon_exp_indx, default_epsilon_exp);
+        set_param(eta_indx, default_eta);
+        set_param(beta_indx, default_beta);
+        set_param(beta1_indx, default_beta1);
+        set_param(beta2_indx, default_beta2);
+
+        commit_params();
+    }
+
+    void commit_params() {
+        for (Optimizer& o : optimizers) {
+            o.params = params;
+        }
+    }
 
     void expand() {
         expanded = true;
@@ -227,12 +295,10 @@ struct OptimizerPanel : Interactable {
 
     void on_hover_enter() {
         expand();
-        //collapse();
     }
 
     void exit() {
         collapse();
-        //expand();
     }
 
     bool contains_cursor() {
@@ -242,7 +308,7 @@ struct OptimizerPanel : Interactable {
         bool over_frame = frame.contains_cursor();
         bool over_name = name.contains_cursor();
 
-        dbg(over_buttons, over_options, over_frame, over_name, expanded);
+        //dbg(over_buttons, over_options, over_frame, over_name, expanded);
 
         if (expanded) return
             over_buttons ||
@@ -385,7 +451,7 @@ struct OptimizerPanel : Interactable {
         }
 
     }
-
+    
 
     void pnltranslate_y(float y) {
         translate_panel({ 0,y });
@@ -400,38 +466,48 @@ struct OptimizerPanel : Interactable {
         
         Erase_all(varibles);
 
+        for (Optimizer& o : optimizers) o.delete_buffer();
+        optimizers.clear();
+
         name.Erase();
         Erase_all(buttons);
         texts.clear();
         math_symbols.clear();
         frame.Erase();
 
+
     }
 
-
-    int add_formula_text(const char32_t* str) {
+    UiQuadData line_quad (glm::vec2 pos, const char32_t** str) {
 
         float scale = formula_level_height * 0.8f / font_height;
 
         float h = formula_level_height;
         float y = (1 + texts.size()) * h;
 
-        glm::vec2 pos = name.Pos();
 
         pos += glm::vec2(line_text_border, -y);
 
         dbg_iter(pos, 2);
 
-        float  w = render_length_x(str) * scale;
+        float  w = render_length_x(str[0]) * scale;
+
         glm::vec2 edges = { w,formula_level_height };
 
-        UiQuadData text_quad{
+        return UiQuadData{
             pos,
             edges,
-            formula_text_clr
+            {}
         };
 
-        texts.emplace_back(text_quad, std::u32string(str), formula_text_clr);
+    }
+
+    int add_formula_text(const char32_t* str) {
+
+        float scale = formula_level_height * 0.8f / font_height;
+
+        const char32_t* str_lst[] = {str};
+        texts.emplace_back(line_quad(name.Pos(), { str_lst}), std::u32string(str), formula_text_clr);
         int ret_indx = texts.size() - 1;
         
         texts[ret_indx].set_scale(scale);
@@ -499,7 +575,7 @@ struct OptimizerPanel : Interactable {
         return add_variable_hlpr(str.c_str(), val);
     }
 
-    void make_epsilon(float mantissa = 1.f, float exponent = -8.f) {
+    void make_epsilon(float mantissa = default_epsilon_mantisa, float exponent = default_epsilon_exp) {
         std::u32string first_half = UNI_EPSILON U" = ";
 
         epsilon_mantisa_indx = add_variable_hlpr(first_half.c_str(), mantissa);
@@ -509,6 +585,7 @@ struct OptimizerPanel : Interactable {
         full += U"      * 10^ ";
 
         epsilon_exp_indx = add_variable_hlpr(full.c_str(), exponent);
+
     }
 
     float get_variable_value(int indx) const {
@@ -517,24 +594,27 @@ struct OptimizerPanel : Interactable {
         return varibles[indx].value;
     }
 
-    float epsilon_mantisa() const {
-        return get_variable_value(epsilon_mantisa_indx);
-    }
-    float epsilon_exp() const {
-        return get_variable_value(epsilon_exp_indx);
-    }
+ 
+
+    float& epsilon_mantisa() { return varibles[epsilon_mantisa_indx].value; }
+    float& epsilon_exp() { return varibles[epsilon_exp_indx].value; }
     float epsilon() const {
-        return epsilon_mantisa() * std::pow(10.f, epsilon_exp());
+        return varibles[epsilon_mantisa_indx].value *
+            std::pow(10.f, varibles[epsilon_exp_indx].value);
     }
 
-    float eta() const { return get_variable_value(eta_indx); }
-    float beta() const { return get_variable_value(beta_indx); }
-    float beta1() const { return get_variable_value(beta1_indx); }
-    float beta2() const { return get_variable_value(beta2_indx); }
+    float& eta() { return varibles[eta_indx].value; }
+    float& beta() { return varibles[beta_indx].value; }
+    float& beta1() { return varibles[beta1_indx].value; }
+    float& beta2() { return varibles[beta2_indx].value; }
+
+    void pop_save_reset_btns() {
+
+    }
 
     void build_plain_formula() {
 
-        eta_indx = add_variable(UNI_ETA, 0.001);
+        eta_indx = add_variable(UNI_ETA, default_eta);
 
         int text_indx = add_formula_text(
             UNI_THETA UNI_SUB_T UNI_SUB_PLUS UNI_SUB_1
@@ -547,10 +627,10 @@ struct OptimizerPanel : Interactable {
 
     void build_adam_formula() {
 
-        beta1_indx = add_variable(UNI_BETA UNI_SUB_1, 0.9);
-        beta2_indx = add_variable(UNI_BETA UNI_SUB_2, 0.999);
+        beta1_indx = add_variable(UNI_BETA UNI_SUB_1, default_beta1);
+        beta2_indx = add_variable(UNI_BETA UNI_SUB_2, default_beta2);
         make_epsilon();
-        eta_indx = add_variable(UNI_ETA, 0.001);
+        eta_indx = add_variable(UNI_ETA, default_eta);
 
         add_formula_text(
             U"g" UNI_SUB_T U" = " UNI_NABLA U"L(" UNI_THETA UNI_SUB_T U")");
@@ -620,9 +700,9 @@ struct OptimizerPanel : Interactable {
     }
 
     void build_rms_formula() {
-        beta_indx = add_variable(UNI_BETA, 0.9);
+        beta_indx = add_variable(UNI_BETA, default_beta);
         make_epsilon();
-        eta_indx = add_variable(UNI_ETA, 0.001);
+        eta_indx = add_variable(UNI_ETA, default_eta);
 
         // g_t = nabla L(theta_t)
         add_formula_text(
@@ -650,7 +730,7 @@ struct OptimizerPanel : Interactable {
 
     void build_adagrad_formula() {
         make_epsilon();
-        eta_indx = add_variable(UNI_ETA, 0.001);
+        eta_indx = add_variable(UNI_ETA, default_eta);
 
         // g_t = nabla L(theta_t)
         add_formula_text(
@@ -676,8 +756,8 @@ struct OptimizerPanel : Interactable {
     }
 
     void build_momentum_formula() {
-        beta_indx = add_variable(UNI_BETA, 0.9);
-        eta_indx = add_variable(UNI_ETA, 0.001);
+        beta_indx = add_variable(UNI_BETA, default_beta);
+        eta_indx = add_variable(UNI_ETA, default_eta);
 
         // g_t = nabla L(theta_t)
         add_formula_text(
@@ -762,8 +842,14 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
         //add_test_frame(span);
     }
 
-    content_width -= st;
+    for (auto& v: varibles) {
+        UiQuadData span = v.iter.text_span();
+        content_width = std::max(content_width, span.pos.x + span.edges.x);
+        dbg(content_width, st + span.edges.x);
+        //add_test_frame(span);
+    }
 
+    content_width -= st;
 
     int levels = std::max<int>(1, texts.size());
     float frame_h = levels * formula_level_height;
@@ -785,6 +871,7 @@ inline OptimizerPanel::OptimizerPanel(glm::vec2 pos, OptimizerType t) {
     collapse();
     //expand();
 }
+
 
 
 struct DropDown : Interactable {
