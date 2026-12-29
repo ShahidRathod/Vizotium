@@ -81,19 +81,22 @@ struct Label : UIFrame, TextField {
         TextField::changeEdges(edge);
     }
 
-    void after_sacle_callback() override {
-        UIFrame::after_sacle_callback();
-        TextField::changePos(Pos());
-        TextField::changeEdges(Edges());
-    }
-
     void Erase() {
         UIFrame::Erase();
     }
 
+
     void set_active(bool a) {
         UIFrame::set_active(a);
         TextField::set_active(a);
+    }
+
+    void after_sacle_callback() {
+        UIFrame::after_sacle_callback();
+        TextField::changePos(Pos());
+        TextField::changeEdges(Edges());
+
+
     }
 
 };
@@ -703,7 +706,7 @@ struct ColorSlider : Track {
     ColorSlider(UiQuadData quad) : Track(quad) {
         frame = UIFrame{ quad };
 
-        thumb.re_scale_quad(glm::vec2(0.25f, 1.f));
+        thumb.changeEdges(glm::vec2(thumb.Edges().x / 4, thumb.Edges().y));
 
         for (int i = 0; i < px_size; i++)
         {

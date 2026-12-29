@@ -478,10 +478,13 @@ struct OptimizerPanel : Interactable {
 
     }
     
+    constexpr float line_txt_scale() {
+        return formula_level_height * 0.8f / font_height;
+    }
 
     UiQuadData line_quad (glm::vec2 pos, const char32_t* str,int line_no) {
 
-        float scale = formula_level_height * 0.8f / font_height;
+       
 
         float h = formula_level_height;
         float y = (1 + line_no) * h;
@@ -490,7 +493,7 @@ struct OptimizerPanel : Interactable {
 
         dbg_iter(pos, 2);
 
-        float  w = render_length_x(str) * scale;
+        float  w = render_length_x(str) * line_txt_scale();
         
         glm::vec2 edges = { w,formula_level_height };
 
@@ -520,7 +523,6 @@ struct OptimizerPanel : Interactable {
     int add_formula_text(const char32_t* str) {
 
 
-        float scale = formula_level_height * 0.8f / font_height;
 
         texts.emplace_back(
             line_quad(name.Pos(), str, texts.size()),
@@ -529,7 +531,7 @@ struct OptimizerPanel : Interactable {
 
         int ret_indx = texts.size() - 1;
         
-        texts[ret_indx].set_scale(scale);
+        texts[ret_indx].set_scale(line_txt_scale());
 
         //add_test_frame(text_quad);
 
@@ -537,33 +539,28 @@ struct OptimizerPanel : Interactable {
     }
 
 
- 
-    
-    int add_variable_hlpr(const char32_t* str,float val) {
+    int add_variable_hlpr(const char32_t* str, float val) {
 
-        int text = add_formula_text(str);
 
-        auto span = texts[text].iter.text_span();
+        UiQuadData quads[2];
 
-        //add_test_frame(span);
-
+        const char32_t* str_lst[] = { str,U"    " };
         float offset = 5.f;
 
-        span.pos.x += (span.edges.x + offset);
+        line_quad_multi(quads, name.Pos(), str_lst, offset, 2, texts.size());
+
+
+        texts.emplace_back(
+            quads[0],
+            std::u32string(str),
+            formula_text_clr);
+
+
+        varibles.emplace_back(quads[1], "");
         
-
-        float inp_h = 20;
-        span.edges = { inp_h * 4,inp_h };
+        glm::vec2 edges = varibles.back().Edges();
         
-        //add_test_frame(span);
-
-        NumInputs inp{ span ,""};
-
-
-        inp.change_value(val);
-        varibles.push_back(inp);
-
-        inp.re_scale_quad(1);
+        varibles.back().re_scale_quad({ 1,0.75 });
 
         return static_cast<int>(varibles.size()) - 1;
     }
@@ -583,7 +580,7 @@ struct OptimizerPanel : Interactable {
         texts.pop_back();
 
         std::u32string full = first_half;
-        full += U"      * 10^ ";
+        full += U"      * 10^";
 
         epsilon_exp_indx = add_variable_hlpr(full.c_str(), exponent);
 

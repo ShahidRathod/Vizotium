@@ -189,6 +189,7 @@ struct TextField {
     // TexFiled's on which SpclSymbs are drawn 
 
     virtual void changeText(std::string str) {
+
         text32 = to32(str);
         iter = CharIter(field.pos, field.edges, text32); 
     }
@@ -199,6 +200,7 @@ struct TextField {
     }
 
     void changePos(glm::vec2 pos) {
+
         field.pos = pos;
         init_render_spec();
     }
